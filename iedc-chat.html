@@ -2,1148 +2,2058 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    
-    <!-- Modern PWA Meta Tags -->
-    <meta name="theme-color" content="#0f1115">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="IEDC Connect">
-    
-    <title>IEDC Connect | Spatial Chat</title>
-    
-    <!-- ADVANCED PWA INJECTION (Single-File Architecture) -->
-    <script>
-        (function() {
-            // 1. Generate Manifest dynamically with absolute start_url
-            const currentUrl = window.location.href.split('?')[0];
-            const manifest = {
-                "name": "IEDC Connect",
-                "short_name": "Connect",
-                "description": "MET's IEDC Real-time Community Chat",
-                "start_url": currentUrl,
-                "display": "standalone",
-                "background_color": "#0f1115",
-                "theme_color": "#0f1115",
-                "icons": [
-                    {
-                        "src": "https://ui-avatars.com/api/?name=IC&background=3b82f6&color=fff&size=192",
-                        "sizes": "192x192",
-                        "type": "image/png",
-                        "purpose": "any maskable"
-                    },
-                    {
-                        "src": "https://ui-avatars.com/api/?name=IC&background=3b82f6&color=fff&size=512",
-                        "sizes": "512x512",
-                        "type": "image/png",
-                        "purpose": "any maskable"
-                    }
-                ]
-            };
-            
-            const manifestString = JSON.stringify(manifest);
-            const manifestBlob = new Blob([manifestString], {type: 'application/json'});
-            const manifestUrl = URL.createObjectURL(manifestBlob);
-            
-            const linkEl = document.createElement('link');
-            linkEl.rel = 'manifest';
-            linkEl.href = manifestUrl;
-            document.head.appendChild(linkEl);
-
-            // 2. Generate and Register Service Worker for Offline capability
-            if ('serviceWorker' in navigator) {
-                window.addEventListener('load', function() {
-                    const swCode = `
-                        const CACHE_NAME = 'iedc-connect-v2';
-                        self.addEventListener('install', (e) => { 
-                            self.skipWaiting(); 
-                        });
-                        self.addEventListener('activate', (e) => { 
-                            e.waitUntil(self.clients.claim()); 
-                        });
-                        self.addEventListener('fetch', (e) => { 
-                            // Network first, fallback to cache for PWA offline support
-                            e.respondWith(
-                                fetch(e.request).catch(() => caches.match(e.request))
-                            );
-                        });
-                    `;
-                    const swBlob = new Blob([swCode], {type: 'application/javascript'});
-                    const swUrl = URL.createObjectURL(swBlob);
-                    
-                    navigator.serviceWorker.register(swUrl)
-                        .then(reg => console.log('PWA Service Worker registered successfully.'))
-                        .catch(err => console.log('PWA SW registration failed: ', err));
-                });
-            }
-        })();
-    </script>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IEDC Connect | OS 1.0</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
-    
-    <!-- Jitsi Meet External API for Real Video/Audio Calls -->
-    <script src="https://meet.jit.si/external_api.js"></script>
 
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] },
-                    colors: {
-                        glass: {
-                            base: 'rgba(30, 30, 30, 0.45)',     
-                            panel: 'rgba(0, 0, 0, 0.2)',        
-                            border: 'rgba(255, 255, 255, 0.08)',
-                            hover: 'rgba(255, 255, 255, 0.05)', 
-                            active: 'rgba(255, 255, 255, 0.1)', 
-                            accent: '#3b82f6',                  
-                        }
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
                     }
                 }
             }
-        }
+        };
     </script>
 
     <style>
         :root {
-            --chat-bg-image: none;
-            --bubble-out-color: rgba(59, 130, 246, 0.2);
-            --bubble-out-border: rgba(59, 130, 246, 0.3);
-            --bubble-in-color: rgba(255, 255, 255, 0.08);
-            --bubble-in-border: rgba(255, 255, 255, 0.05);
+            --bg-deep: #060b1c;
+            --bg-panel: #0b1126;
+            --accent-blue: #3b82f6;
+            --accent-indigo: #6366f1;
         }
 
-        body { 
-            background-image: url('https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=2000&auto=format&fit=crop');
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-            font-family: 'Inter', sans-serif;
-            overflow: hidden;
-            color: #ffffff;
-            -webkit-user-select: none;
-            user-select: none;
+        * {
+            box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
 
-        .bg-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 15, 15, 0.5);
-            backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
-            z-index: -1;
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-deep);
+            color: #f8fafc;
+            overflow: hidden;
         }
 
-        .app-container {
-            background: var(--color-glass-base);
-            backdrop-filter: blur(40px);
-            -webkit-backdrop-filter: blur(40px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            box-shadow: 0 30px 60px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+        /* Ambient midnight indigo nebula background matching mockup */
+        .os-bg {
+            background:
+                radial-gradient(circle at 88% 8%, rgba(79, 70, 229, 0.28) 0%, transparent 42%),
+                radial-gradient(circle at 12% 20%, rgba(37, 99, 235, 0.16) 0%, transparent 38%),
+                radial-gradient(circle at 80% 92%, rgba(59, 130, 246, 0.14) 0%, transparent 40%),
+                linear-gradient(180deg, #070d20 0%, #050916 100%);
         }
 
-        .floating-nav {
-            background: rgba(20, 20, 20, 0.6);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        /* Subtle glass pills and cards */
+        .glass-pill {
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            transition: all 0.2s ease;
         }
 
-        .glass-input {
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            color: white;
-            transition: all 0.3s ease;
-            -webkit-user-select: text;
-            user-select: text;
-        }
-        .glass-input:focus {
-            background: rgba(0, 0, 0, 0.5);
-            border-color: rgba(255, 255, 255, 0.2);
-            outline: none;
+        .glass-pill:hover {
+            background: rgba(255, 255, 255, 0.095);
+            border-color: rgba(255, 255, 255, 0.16);
         }
 
-        ::-webkit-scrollbar { width: 4px; height: 4px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        /* Active glowing blue filter pill */
+        .pill-active {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #4f46e5 100%) !important;
+            border: 1px solid rgba(147, 197, 253, 0.55) !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
 
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        /* Chat list row styling */
+        .chat-row {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: background 0.18s ease, transform 0.12s ease;
+        }
 
+        .chat-row:hover {
+            background: rgba(255, 255, 255, 0.045);
+        }
+
+        .chat-row.active-chat {
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.16) 0%, rgba(99, 102, 241, 0.07) 100%);
+            border-left: 3px solid #3b82f6;
+        }
+
+        /* Message bubbles */
         .bubble-in {
-            background: var(--bubble-in-color);
-            border: 1px solid var(--bubble-in-border);
-            border-radius: 18px;
-            border-top-left-radius: 4px;
+            background: rgba(30, 41, 82, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px 18px 18px 4px;
+            backdrop-filter: blur(10px);
         }
+
         .bubble-out {
-            background: var(--bubble-out-color);
-            border: 1px solid var(--bubble-out-border);
-            border-radius: 18px;
-            border-top-right-radius: 4px;
-        }
-        
-        .glass-hover { transition: all 0.3s ease; }
-        .glass-hover:hover { background: rgba(255, 255, 255, 0.08); }
-
-        .slide-panel {
-            transform: translateX(100%);
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .slide-panel.open {
-            transform: translateX(0);
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+            border: 1px solid rgba(147, 197, 253, 0.28);
+            border-radius: 18px 18px 4px 18px;
+            box-shadow: 0 6px 20px -4px rgba(37, 99, 235, 0.45);
         }
 
-        @media (max-width: 1024px) {
-            .mobile-view-chat #col-list { display: none; }
-            .mobile-view-chat #col-chat { display: flex; }
-            #col-chat { display: none; }
-            #col-list { display: flex; width: 100%; }
-            
-            body {
-                padding-top: env(safe-area-inset-top);
-                padding-bottom: env(safe-area-inset-bottom);
-            }
-            .app-container {
-                border-radius: 0;
-                border: none;
-            }
+        /* Floating Action Button */
+        .fab-glow {
+            background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 48%, #6366f1 100%);
+            box-shadow: 0 10px 28px rgba(59, 130, 246, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.45);
         }
 
-        .spinner {
-            border: 2px solid rgba(255, 255, 255, 0.1);
-            border-radius: 50%;
-            border-top: 2px solid #fff;
-            width: 20px;
-            height: 20px;
-            animation: spin 1s linear infinite;
+        /* Bottom navigation active state */
+        .nav-item {
+            position: relative;
+            color: #94a3b8;
+            transition: color 0.2s ease;
         }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* Ringing Animation */
-        @keyframes ring {
-            0% { transform: scale(1); opacity: 0.8; }
-            50% { transform: scale(1.3); opacity: 0; }
-            100% { transform: scale(1); opacity: 0; }
+        .nav-item.active {
+            color: #60a5fa;
         }
-        .animate-ring::before, .animate-ring::after {
+
+        .nav-item.active::after {
             content: '';
             position: absolute;
-            inset: -20px;
-            border-radius: 50%;
-            border: 2px solid #3b82f6;
-            animation: ring 2s infinite ease-out;
-            z-index: -1;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 34px;
+            height: 3px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #38bdf8, #3b82f6);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
         }
-        .animate-ring::after { animation-delay: 1s; }
+
+        /* Hide scrollbars cleanly where desired */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Subtle thin scrollbar for feeds */
+        .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+        .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 9999px; }
+        .thin-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.35); }
+
+        /* Subtle decorative wave lines in header */
+        .header-waves {
+            background-image: radial-gradient(ellipse at 92% 0%, rgba(99, 102, 241, 0.32) 0%, transparent 55%);
+        }
     </style>
 </head>
-<body class="h-screen w-screen flex items-center justify-center p-0 lg:p-12 relative">
+<body class="os-bg select-none">
 
-    <div class="bg-overlay"></div>
+    <!-- Main Full-Viewport Application Shell -->
+    <div class="w-full h-full flex overflow-hidden relative">
 
-    <!-- INCOMING CALL RINGING OVERLAY -->
-    <div id="incomingCallOverlay" class="fixed inset-0 bg-black/95 backdrop-blur-3xl z-[2000] hidden flex-col items-center justify-center p-4 transition-opacity duration-500 opacity-0">
-        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2000')] bg-cover bg-center opacity-10 mix-blend-overlay"></div>
-        <div class="relative z-10 text-center mb-16 flex flex-col items-center">
-            <div class="relative animate-ring mb-8">
-                <img id="incomingCallerAvatar" src="https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff" class="w-32 h-32 rounded-full border-4 border-white/20 object-cover shadow-[0_0_50px_rgba(59,130,246,0.3)]">
+        <!-- =====================================================================
+             LEFT PANE: NAVIGATION, FILTER PILLS, CHAT LIST, COMMUNITIES, UPDATES, PROFILE
+             ===================================================================== -->
+        <aside id="leftPane" class="w-full md:w-[390px] lg:w-[425px] h-full flex flex-col border-r border-white/10 bg-[#070d20]/85 backdrop-blur-xl relative z-20 shrink-0">
+
+            <!-- Top Brand Header (Matches Mockup) -->
+            <header class="header-waves px-5 pt-4 pb-3 flex items-center justify-between gap-2 relative shrink-0">
+                <!-- Left Brand Lockup -->
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <!-- MET'S IEDC Custom Stacked Logo -->
+                    <div class="flex flex-col leading-none shrink-0">
+                        <span class="text-[11px] font-bold tracking-[0.14em] text-white/95">MET'S</span>
+                        <span class="text-[20px] font-black tracking-tight text-white flex items-center mt-0.5">
+                            <span class="w-[3.5px] h-[16px] rounded-sm bg-gradient-to-b from-sky-400 to-blue-600 mr-1"></span>IEDC
+                        </span>
+                    </div>
+
+                    <!-- Vertical Divider -->
+                    <div class="w-[1px] h-9 bg-white/15 shrink-0"></div>
+
+                    <!-- IEDC Connect OS 1.0 Title -->
+                    <div class="min-w-0">
+                        <h1 class="text-[17px] font-bold tracking-tight text-white leading-tight truncate">IEDC Connect</h1>
+                        <p class="text-[11px] font-semibold bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400 bg-clip-text text-transparent leading-tight">OS 1.0</p>
+                        <p class="text-[9.5px] text-slate-400 tracking-wide truncate mt-0.5">Connect &bull; Collaborate &bull; Innovate</p>
+                    </div>
+                </div>
+
+                <!-- Right Action Buttons -->
+                <div class="flex items-center gap-2 shrink-0 relative">
+                    <button onclick="toggleSearch()" aria-label="Search chats" class="w-10 h-10 rounded-full glass-pill flex items-center justify-center text-slate-200 hover:text-white">
+                        <i class="fas fa-search text-sm"></i>
+                    </button>
+                    <button id="menuBtn" onclick="toggleHeaderMenu()" aria-label="More options" class="w-10 h-10 rounded-full glass-pill flex items-center justify-center text-slate-200 hover:text-white">
+                        <i class="fas fa-ellipsis-v text-sm"></i>
+                    </button>
+
+                    <!-- Header Dropdown Menu -->
+                    <div id="headerMenu" class="hidden absolute right-0 top-12 w-52 rounded-2xl bg-[#0e1530]/95 border border-white/15 shadow-2xl backdrop-blur-xl py-2 z-50">
+                        <button onclick="toggleHeaderMenu(); openNewChatModal();" class="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-white/10 flex items-center gap-3">
+                            <i class="fas fa-users text-blue-400 w-4"></i> New Group / Chat
+                        </button>
+                        <button onclick="toggleHeaderMenu(); markAllRead();" class="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-white/10 flex items-center gap-3">
+                            <i class="fas fa-check-double text-sky-400 w-4"></i> Mark All as Read
+                        </button>
+                        <button onclick="toggleHeaderMenu(); switchBottomTab('profile');" class="w-full px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:bg-white/10 flex items-center gap-3">
+                            <i class="fas fa-user-circle text-indigo-400 w-4"></i> Edit Profile
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Collapsible Search Bar -->
+            <div id="searchBarContainer" class="hidden px-5 pb-3 shrink-0">
+                <div class="relative flex items-center">
+                    <i class="fas fa-search text-slate-400 text-xs absolute left-4"></i>
+                    <input id="chatSearchInput" type="text" oninput="renderChatList()" placeholder="Search chats, groups, or messages..." class="w-full bg-white/[0.06] border border-white/10 focus:border-blue-500/70 rounded-full py-2.5 pl-10 pr-9 text-xs text-white placeholder-slate-400 outline-none">
+                    <button onclick="clearSearch()" class="absolute right-3 text-slate-400 hover:text-white p-1">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
+                </div>
             </div>
-            <h2 id="incomingCallType" class="text-blue-400 text-xs font-bold uppercase tracking-[0.2em] mb-2">Incoming Video Call</h2>
-            <h1 id="incomingCallerName" class="text-4xl md:text-5xl font-bold tracking-tight mb-2">Caller Name</h1>
-            <p id="incomingGroupName" class="text-lg text-white/50 font-medium">Group Name</p>
-        </div>
-        
-        <div class="relative z-10 flex items-center justify-center gap-12">
-            <button onclick="declineCall()" class="flex flex-col items-center gap-3 group">
-                <div class="w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 flex items-center justify-center text-2xl transition-all shadow-[0_0_30px_rgba(239,68,68,0.3)] transform group-hover:scale-105">
-                    <i class="fas fa-phone-slash text-white"></i>
-                </div>
-                <span class="text-white/70 text-xs font-bold uppercase tracking-widest group-hover:text-white">Decline</span>
-            </button>
-            <button onclick="answerCall()" class="flex flex-col items-center gap-3 group">
-                <div class="w-16 h-16 rounded-full bg-green-500 hover:bg-green-600 flex items-center justify-center text-2xl transition-all shadow-[0_0_30px_rgba(34,197,94,0.3)] transform group-hover:scale-105 animate-bounce">
-                    <i class="fas fa-video text-white" id="incomingAcceptIcon"></i>
-                </div>
-                <span class="text-white/70 text-xs font-bold uppercase tracking-widest group-hover:text-white">Answer</span>
-            </button>
-        </div>
-        <audio id="ringtoneAudio" loop>
-            <source src="https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg" type="audio/mpeg">
-        </audio>
-    </div>
 
-    <!-- ACTIVE CALL JITSI OVERLAY -->
-    <div id="callOverlay" class="fixed inset-0 bg-black/95 backdrop-blur-3xl z-[1000] hidden flex-col items-center justify-center p-0 lg:p-8 transition-opacity duration-500 opacity-0">
-        <div class="w-full h-full max-w-[1400px] relative bg-[#0f1115] border-0 lg:border border-white/10 lg:rounded-[2rem] overflow-hidden shadow-2xl flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-            <div class="p-4 md:px-8 md:py-4 flex justify-between items-center bg-white/5 border-b border-white/5 shrink-0 z-10 relative backdrop-blur-md">
-                <div class="flex items-center gap-4">
-                    <div class="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-white shadow-[0_0_15px_rgba(59,130,246,0.4)]">
-                        <i class="fas fa-video" id="activeCallHeaderIcon"></i>
+            <!-- ==================== VIEW 1: CHATS TAB ==================== -->
+            <div id="tab-chats" class="flex-1 flex flex-col min-h-0 relative">
+
+                <!-- Filter Pills Row (All / Groups / Direct / Unread) -->
+                <div class="px-5 pt-1 pb-3 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+                    <button id="filter-all" onclick="setFilter('all')" class="filter-pill pill-active px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 shrink-0">
+                        <i class="fas fa-users text-[11px]"></i> All
+                    </button>
+                    <button id="filter-groups" onclick="setFilter('groups')" class="filter-pill glass-pill text-slate-300 px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 shrink-0">
+                        <i class="fas fa-user-friends text-[11px]"></i> Groups
+                    </button>
+                    <button id="filter-direct" onclick="setFilter('direct')" class="filter-pill glass-pill text-slate-300 px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 shrink-0">
+                        <i class="fas fa-user text-[11px]"></i> Direct
+                    </button>
+                    <button id="filter-unread" onclick="setFilter('unread')" class="filter-pill glass-pill text-slate-300 px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-2 shrink-0 relative pr-8">
+                        <i class="fas fa-bookmark text-[11px]"></i> Unread
+                        <span id="unreadTotalBadge" class="hidden absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[20px] h-5 px-1.5 rounded-full bg-gradient-to-tr from-blue-500 to-sky-400 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(56,189,248,0.7)]">0</span>
+                    </button>
+                </div>
+
+                <!-- Scrollable Chat List -->
+                <div id="chatListContainer" class="flex-1 overflow-y-auto thin-scroll px-2 pb-28 space-y-0.5">
+                    <!-- Loading skeleton until Firestore syncs -->
+                    <div class="flex flex-col items-center justify-center py-16 text-center px-6">
+                        <div class="w-10 h-10 rounded-full border-2 border-blue-500/30 border-t-blue-400 animate-spin mb-3"></div>
+                        <p class="text-xs text-slate-400 font-medium">Connecting to IEDC Connect OS 1.0...</p>
+                    </div>
+                </div>
+
+                <!-- Campus Architectural Blueprint Footer Strip (Matches Mockup) -->
+                <div class="pointer-events-none absolute bottom-0 inset-x-0 px-5 py-2.5 bg-gradient-to-t from-[#070d20] via-[#070d20]/95 to-transparent flex items-end justify-between">
+                    <div class="pb-1">
+                        <p class="text-[11px] font-bold tracking-wider text-slate-300">MET'S IEDC</p>
+                        <p class="text-[10px] italic text-slate-400">Building Ideas. Shaping Tomorrow.</p>
+                    </div>
+                    <!-- Minimalist Campus Blueprint Line Art SVG -->
+                    <svg class="w-36 h-10 text-blue-400/30" viewBox="0 0 220 60" fill="none" stroke="currentColor" stroke-width="1.2">
+                        <path d="M5 56 H215" />
+                        <path d="M22 56 V28 H68 V56" />
+                        <path d="M68 56 V18 H152 V56" />
+                        <path d="M152 56 V28 H198 V56" />
+                        <path d="M98 18 C98 8 122 8 122 18" />
+                        <line x1="110" y1="5" x2="110" y2="11" />
+                        <rect x="32" y="34" width="8" height="10" />
+                        <rect x="48" y="34" width="8" height="10" />
+                        <rect x="78" y="25" width="9" height="11" />
+                        <rect x="94" y="25" width="9" height="11" />
+                        <rect x="117" y="25" width="9" height="11" />
+                        <rect x="133" y="25" width="9" height="11" />
+                        <rect x="103" y="40" width="14" height="16" />
+                        <rect x="164" y="34" width="8" height="10" />
+                        <rect x="180" y="34" width="8" height="10" />
+                    </svg>
+                </div>
+
+                <!-- Floating New Chat Button (FAB) -->
+                <button onclick="openNewChatModal()" aria-label="New conversation" class="fab-glow absolute right-5 bottom-5 w-14 h-14 rounded-full flex items-center justify-center text-white text-xl hover:scale-105 active:scale-95 transition-transform z-30">
+                    <i class="fas fa-comment-medical"></i>
+                </button>
+            </div>
+
+            <!-- ==================== VIEW 2: COMMUNITIES TAB ==================== -->
+            <div id="tab-communities" class="hidden flex-1 overflow-y-auto thin-scroll px-5 py-3 pb-24 space-y-4">
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600/20 via-indigo-600/15 to-transparent border border-blue-400/20">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300 text-xl">
+                            <i class="fas fa-network-wired"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">MET'S IEDC Hub</h3>
+                            <p class="text-[11px] text-slate-300">Official student innovation communities</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-3">Active Innovation Guilds</p>
+                    <div id="communitiesList" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- ==================== VIEW 3: UPDATES (STATUS) TAB ==================== -->
+            <div id="tab-updates" class="hidden flex-1 overflow-y-auto thin-scroll px-5 py-3 pb-24 space-y-5">
+                <!-- My Status -->
+                <div onclick="openStatusModal()" class="flex items-center gap-3.5 p-3 rounded-2xl glass-pill cursor-pointer">
+                    <div class="relative">
+                        <div id="myStatusAvatar" class="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white">ME</div>
+                        <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-blue-500 border-2 border-[#0c1328] flex items-center justify-center text-[10px]">
+                            <i class="fas fa-plus"></i>
+                        </span>
                     </div>
                     <div>
-                        <h2 class="text-white font-bold text-lg leading-tight" id="jitsiRoomName">Group Call</h2>
-                        <div class="flex items-center gap-2 mt-0.5">
-                            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                            <p class="text-white/50 text-[10px] uppercase tracking-widest font-bold" id="jitsiCallType">Live Call</p>
+                        <h4 class="text-sm font-semibold text-white">Post Campus Update</h4>
+                        <p class="text-xs text-slate-400">Tap to share a live update with everyone</p>
+                    </div>
+                </div>
+
+                <!-- Recent Updates -->
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-3">Live Campus Updates</p>
+                    <div class="space-y-3" id="updatesFeed"></div>
+                </div>
+            </div>
+
+            <!-- ==================== VIEW 4: PROFILE TAB ==================== -->
+            <div id="tab-profile" class="hidden flex-1 overflow-y-auto thin-scroll px-5 py-4 pb-24 space-y-4">
+                <div class="flex flex-col items-center text-center p-5 rounded-3xl bg-white/[0.03] border border-white/10">
+                    <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 p-0.5 shadow-lg shadow-blue-500/20 mb-3">
+                        <div id="profileInitials" class="w-full h-full rounded-full bg-[#0d142c] flex items-center justify-center text-2xl font-bold text-white">
+                            ST
                         </div>
                     </div>
-                </div>
-                <button onclick="endCall()" class="bg-red-500/20 hover:bg-red-600 border border-red-500/30 text-red-500 hover:text-white px-6 py-3 rounded-full flex items-center justify-center gap-2 transition-all shadow-lg text-xs font-bold uppercase tracking-widest">
-                    <i class="fas fa-phone-slash"></i> <span class="hidden sm:inline">Leave Call</span>
-                </button>
-            </div>
-            <div id="jitsi-container" class="flex-grow w-full h-full relative z-0 bg-black"></div>
-        </div>
-    </div>
-
-    <!-- MODALS -->
-
-    <!-- Create Group Modal -->
-    <div id="createGroupModal" class="fixed inset-0 bg-black/60 backdrop-blur-xl z-[2000] hidden flex items-center justify-center p-4 transition-opacity opacity-0 pt-[env(safe-area-inset-top)]">
-        <div class="bg-[#151515] border border-white/10 w-full max-w-md rounded-3xl p-8 shadow-2xl relative transform transition-transform scale-95 duration-300">
-            <button onclick="closeModal('createGroupModal')" class="absolute top-6 right-6 text-white/50 hover:text-white p-2"><i class="fas fa-times"></i></button>
-            <h2 class="text-xl font-bold text-white mb-6">Create New Group</h2>
-            <form id="createGroupForm" class="space-y-5">
-                <div class="flex justify-center mb-6">
-                    <div class="w-24 h-24 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/30 text-3xl relative cursor-pointer hover:bg-white/10 transition group">
-                        <i class="fas fa-camera"></i>
-                        <input type="text" id="newGroupIcon" placeholder="Image URL (optional)" class="absolute -bottom-8 w-48 glass-input text-xs rounded py-1 px-2 text-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    </div>
-                </div>
-                <div>
-                    <label class="text-[10px] text-white/50 uppercase tracking-widest font-bold mb-2 block">Group Subject</label>
-                    <input type="text" id="newGroupName" required class="glass-input w-full rounded-xl py-3 px-4 text-sm" placeholder="e.g. AI Innovators">
-                </div>
-                <div>
-                    <label class="text-[10px] text-white/50 uppercase tracking-widest font-bold mb-2 block">Description</label>
-                    <textarea id="newGroupDesc" rows="2" class="glass-input w-full rounded-xl py-3 px-4 text-sm" placeholder="Group purpose..."></textarea>
-                </div>
-                <button type="submit" id="createGroupBtn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3.5 rounded-xl shadow-lg transition-colors flex justify-center items-center gap-2 mt-2">
-                    Create Group
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Theme Modal -->
-    <div id="themeModal" class="fixed inset-0 bg-black/60 backdrop-blur-xl z-[2000] hidden flex items-center justify-center p-4 transition-opacity opacity-0 pt-[env(safe-area-inset-top)]">
-        <div class="bg-[#151515] border border-white/10 w-full max-w-md rounded-3xl p-8 shadow-2xl relative transform transition-transform scale-95 duration-300">
-            <button onclick="closeModal('themeModal')" class="absolute top-6 right-6 text-white/50 hover:text-white p-2"><i class="fas fa-times"></i></button>
-            <h2 class="text-xl font-bold text-white mb-6">Chat Customization</h2>
-            
-            <div class="space-y-6">
-                <div>
-                    <label class="text-[10px] text-white/50 uppercase tracking-widest font-bold mb-3 block">Chat Background</label>
-                    <div class="grid grid-cols-3 gap-3">
-                        <button onclick="setWallpaper('none')" class="h-20 rounded-xl bg-[#0f1115] border border-white/20 flex items-center justify-center text-xs text-white/50 hover:border-white transition">Default</button>
-                        <button onclick="setWallpaper('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=600')" class="h-20 rounded-xl bg-cover bg-center border border-white/20 hover:border-white transition" style="background-image: url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=200')"></button>
-                        <button onclick="setWallpaper('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=600')" class="h-20 rounded-xl bg-cover bg-center border border-white/20 hover:border-white transition" style="background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=200')"></button>
+                    <h3 id="profileDisplayNameHeading" class="text-lg font-bold text-white flex items-center gap-1.5">
+                        Connecting...
+                    </h3>
+                    <p id="profileRoleHeading" class="text-xs text-slate-400 mt-0.5">MET'S School of Engineering &bull; IEDC Member</p>
+                    <div id="liveSyncBadge" class="mt-3 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Live Cloud Sync Active
                     </div>
                 </div>
 
-                <div>
-                    <label class="text-[10px] text-white/50 uppercase tracking-widest font-bold mb-3 block">Message Theme</label>
-                    <div class="grid grid-cols-2 gap-3">
-                        <button onclick="setBubbleTheme('blue')" class="p-3 rounded-xl border border-white/10 bg-white/5 flex flex-col gap-2 hover:bg-white/10 transition"><div class="w-1/2 h-4 rounded-full bg-blue-500/20 self-end border border-blue-500/30"></div><div class="w-1/2 h-4 rounded-full bg-white/10 self-start border border-white/5"></div></button>
-                        <button onclick="setBubbleTheme('green')" class="p-3 rounded-xl border border-white/10 bg-white/5 flex flex-col gap-2 hover:bg-white/10 transition"><div class="w-1/2 h-4 rounded-full bg-emerald-500/20 self-end border border-emerald-500/30"></div><div class="w-1/2 h-4 rounded-full bg-white/10 self-start border border-white/5"></div></button>
-                        <button onclick="setBubbleTheme('purple')" class="p-3 rounded-xl border border-white/10 bg-white/5 flex flex-col gap-2 hover:bg-white/10 transition"><div class="w-1/2 h-4 rounded-full bg-purple-500/20 self-end border border-purple-500/30"></div><div class="w-1/2 h-4 rounded-full bg-white/10 self-start border border-white/5"></div></button>
-                        <button onclick="setBubbleTheme('orange')" class="p-3 rounded-xl border border-white/10 bg-white/5 flex flex-col gap-2 hover:bg-white/10 transition"><div class="w-1/2 h-4 rounded-full bg-orange-500/20 self-end border border-orange-500/30"></div><div class="w-1/2 h-4 rounded-full bg-white/10 self-start border border-white/5"></div></button>
+                <!-- Editable Profile Form -->
+                <div class="p-4 rounded-2xl glass-pill space-y-3">
+                    <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Your Identity</p>
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Display Name</label>
+                        <input id="profileNameInput" type="text" placeholder="Enter your name" class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none">
                     </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- PWA Install Prompt (Native, non-intrusive) -->
-    <div id="pwaInstallBanner" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white px-6 py-3 rounded-full shadow-2xl z-[3000] flex items-center gap-4 transition-transform translate-y-[-150%]">
-        <i class="fas fa-download"></i>
-        <span class="text-sm font-semibold whitespace-nowrap">Install App</span>
-        <button id="pwaInstallBtn" class="bg-white text-blue-600 px-3 py-1 rounded-full text-xs font-bold ml-2">Install</button>
-        <button onclick="document.getElementById('pwaInstallBanner').style.display='none'" class="text-white/70 hover:text-white ml-2"><i class="fas fa-times"></i></button>
-    </div>
-
-    <!-- Main Application UI -->
-    <div class="w-full max-w-[1500px] h-full flex items-center relative z-10">
-        
-        <!-- Desktop Floating Action Bar -->
-        <div class="floating-nav hidden xl:flex flex-col items-center gap-6 py-6 px-3 rounded-[30px] mr-6 z-20 h-[90%]">
-            <button onclick="switchSection('chats')" class="w-12 h-12 rounded-full bg-white/10 text-white flex items-center justify-center shadow-lg transition hover:bg-white/20" title="Chats"><i class="fas fa-comment text-lg"></i></button>
-            <button onclick="switchSection('requests')" class="w-12 h-12 rounded-full text-white/40 hover:text-white flex items-center justify-center transition hover:bg-white/5" title="Requests"><i class="fas fa-user-friends text-lg"></i></button>
-            <button onclick="switchSection('marketplace')" class="w-12 h-12 rounded-full text-white/40 hover:text-white flex items-center justify-center transition hover:bg-white/5" title="Marketplace"><i class="fas fa-store text-lg"></i></button>
-            <button onclick="switchSection('archive')" class="w-12 h-12 rounded-full text-white/40 hover:text-white flex items-center justify-center transition hover:bg-white/5" title="Archive"><i class="fas fa-archive text-lg"></i></button>
-            
-            <div class="flex-grow"></div> 
-            
-            <button onclick="openModal('themeModal')" title="Theme & Wallpaper" class="w-12 h-12 rounded-full text-white/40 hover:text-white flex items-center justify-center transition hover:bg-white/5">
-                <i class="fas fa-paint-brush text-lg"></i>
-            </button>
-            <div class="pt-6 border-t border-white/10 w-full flex justify-center">
-                <button id="logoutBtn" class="w-12 h-12 rounded-full text-white/40 hover:text-red-400 flex items-center justify-center transition hover:bg-red-400/10"><i class="fas fa-sign-out-alt text-lg"></i></button>
-            </div>
-        </div>
-
-        <!-- Main 3-Pane Application Window -->
-        <div id="main-app" class="app-container w-full h-full lg:h-[95%] lg:rounded-[40px] flex overflow-hidden relative">
-            
-            <!-- Column 1: Navigation & Communities (Desktop only) -->
-            <div class="hidden lg:flex flex-col w-[280px] shrink-0 border-r border-glass-border p-6 h-full relative z-10">
-                <div class="flex items-center justify-between mb-8">
-                    <div class="flex items-center gap-3 cursor-pointer">
-                        <img id="myAvatar" src="https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff" class="w-10 h-10 rounded-full object-cover shadow-md">
-                        <span id="myName" class="font-medium text-white/90 text-sm">Loading...</span>
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Email Address</label>
+                        <input id="profileEmailInput" type="email" placeholder="student@example.com" class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none">
                     </div>
-                </div>
-                <div class="space-y-1 mb-8">
-                    <button id="nav-chats" onclick="switchSection('chats')" class="menu-nav-btn w-full flex items-center justify-between p-3.5 bg-glass-active text-white rounded-2xl transition">
-                        <div class="flex items-center gap-3 text-sm font-medium"><i class="fas fa-comment bg-transparent w-5 text-center"></i> Chats</div>
-                    </button>
-                    <button onclick="openModal('createGroupModal')" class="menu-nav-btn w-full flex items-center justify-between p-3.5 hover:bg-glass-hover text-blue-400 hover:text-blue-300 rounded-2xl transition">
-                        <div class="flex items-center gap-3 text-sm font-bold"><i class="fas fa-plus-circle bg-transparent w-5 text-center"></i> New Group</div>
-                    </button>
-                    <button id="nav-marketplace" onclick="switchSection('marketplace')" class="menu-nav-btn w-full flex items-center justify-between p-3.5 hover:bg-glass-hover text-white/60 hover:text-white rounded-2xl transition">
-                        <div class="flex items-center gap-3 text-sm font-medium"><i class="fas fa-store bg-transparent w-5 text-center"></i> Marketplace</div>
-                    </button>
-                    <button id="nav-requests" onclick="switchSection('requests')" class="menu-nav-btn w-full flex items-center justify-between p-3.5 hover:bg-glass-hover text-white/60 hover:text-white rounded-2xl transition">
-                        <div class="flex items-center gap-3 text-sm font-medium"><i class="fas fa-user-friends bg-transparent w-5 text-center"></i> Requests</div>
-                    </button>
-                    <button id="nav-archive" onclick="switchSection('archive')" class="menu-nav-btn w-full flex items-center justify-between p-3.5 hover:bg-glass-hover text-white/60 hover:text-white rounded-2xl transition">
-                        <div class="flex items-center gap-3 text-sm font-medium"><i class="fas fa-archive bg-transparent w-5 text-center"></i> Archive</div>
+                    <div>
+                        <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Role / Department</label>
+                        <input id="profileRoleInput" type="text" placeholder="e.g., S6 CSE • Tech Team" class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none">
+                    </div>
+                    <button onclick="saveProfile()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider transition">
+                        Save Profile
                     </button>
                 </div>
-            </div>
 
-            <!-- Column 2: Chat List -->
-            <div id="col-list" class="w-full lg:w-[340px] flex flex-col border-r border-glass-border shrink-0 h-full bg-glass-panel lg:bg-transparent relative z-10 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-                
-                <div class="lg:hidden flex items-center justify-between p-6 pb-2 border-b border-white/5 shrink-0">
-                    <div class="flex items-center gap-3">
-                        <img id="myAvatarMobile" src="https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff" class="w-8 h-8 rounded-full">
-                        <h2 id="mobile-col-list-title" class="text-white font-semibold">Chats</h2>
+                <!-- Full User ID for Discoverability -->
+                <div class="p-4 rounded-2xl glass-pill space-y-2">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Your Connect ID</p>
+                        <button onclick="copyUserId()" class="text-[11px] font-semibold text-blue-400 hover:text-blue-300 flex items-center gap-1">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="openModal('createGroupModal')" class="w-8 h-8 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center ml-2"><i class="fas fa-plus"></i></button>
-                    </div>
+                    <p id="fullUserIdDisplay" class="text-[11px] font-mono text-slate-300 bg-black/30 px-3 py-2 rounded-xl border border-white/5 break-all select-all">
+                        Authenticating...
+                    </p>
                 </div>
 
-                <div class="hidden lg:flex px-6 py-5 border-b border-glass-border shrink-0 items-center justify-between">
-                    <h2 id="desktop-col-list-title" class="text-xl font-bold text-white tracking-wide">Chats</h2>
-                </div>
-
-                <div class="px-6 py-4 shrink-0">
-                    <div class="relative">
-                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-white/40 text-sm"></i>
-                        <input type="text" id="groupSearchInput" placeholder="Search groups..." class="glass-input w-full rounded-2xl py-2.5 pl-11 pr-4 text-sm">
-                    </div>
-                </div>
-
-                <!-- SECTION: CHATS -->
-                <div id="chats-view" class="flex-1 flex flex-col min-h-0 relative h-full">
-                    <div class="flex-1 overflow-y-auto px-4 py-2 space-y-1 min-h-0" id="chatListContainer">
-                        <div class="flex justify-center py-10"><div class="spinner"></div></div>
-                    </div>
-                </div>
-
-                <!-- SECTION: MARKETPLACE -->
-                <div id="marketplace-view" class="flex-1 overflow-y-auto px-4 py-2 space-y-3 hidden min-h-0">
-                    <div class="flex flex-col gap-1 px-2 mb-2">
-                        <span class="text-[10px] uppercase tracking-widest text-white/40 font-bold">Hardware & Components</span>
-                    </div>
-                    <div class="p-3 rounded-2xl border border-white/5 bg-white/5 glass-hover cursor-pointer flex gap-4 items-center">
-                        <div class="w-16 h-16 rounded-xl bg-[#0a0c0f] flex items-center justify-center shrink-0 border border-white/10"><i class="fas fa-microchip text-2xl text-blue-400"></i></div>
-                        <div class="flex-grow">
-                            <h4 class="text-white font-semibold text-sm">Arduino Uno R3</h4>
-                            <p class="text-green-400 text-[11px] font-bold mt-1">₹450 / Rent: Free</p>
-                        </div>
-                    </div>
-                    <div class="p-3 rounded-2xl border border-white/5 bg-white/5 glass-hover cursor-pointer flex gap-4 items-center">
-                        <div class="w-16 h-16 rounded-xl bg-[#0a0c0f] flex items-center justify-center shrink-0 border border-white/10"><i class="fas fa-cube text-2xl text-purple-400"></i></div>
-                        <div class="flex-grow">
-                            <h4 class="text-white font-semibold text-sm">3D Printing PLA</h4>
-                            <p class="text-green-400 text-[11px] font-bold mt-1">₹5 / gram</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- SECTION: REQUESTS -->
-                <div id="requests-view" class="flex-1 overflow-y-auto px-4 py-2 space-y-3 hidden min-h-0">
-                    <div class="p-4 rounded-2xl border border-white/5 bg-white/5 glass-hover flex flex-col gap-3">
+                <div class="space-y-2">
+                    <div class="p-3.5 rounded-2xl glass-pill flex items-center justify-between">
                         <div class="flex items-center gap-3">
-                            <img src="https://ui-avatars.com/api/?name=Startup+Team&background=random" class="w-10 h-10 rounded-full border border-white/10">
+                            <i class="fas fa-bell text-blue-400 w-5 text-center"></i>
                             <div>
-                                <h4 class="text-white font-semibold text-sm">Fintech Innovators</h4>
-                                <p class="text-white/50 text-[11px]">Wants to connect with you.</p>
+                                <p class="text-xs font-semibold text-white">Live Notifications</p>
+                                <p class="text-[10px] text-slate-400">Instant alerts for Execom & Events</p>
                             </div>
                         </div>
-                        <div class="flex gap-2 mt-1">
-                            <button class="flex-1 bg-blue-500 hover:bg-blue-600 text-white text-xs font-bold py-2 rounded-lg transition shadow-lg">Accept</button>
-                            <button class="flex-1 bg-white/10 hover:bg-white/20 border border-white/10 text-white text-xs font-bold py-2 rounded-lg transition">Decline</button>
-                        </div>
+                        <button onclick="toggleSwitch(this)" class="w-10 h-5 rounded-full bg-blue-500 relative transition-colors">
+                            <span class="w-4 h-4 rounded-full bg-white absolute top-0.5 right-0.5 transition-all"></span>
+                        </button>
                     </div>
-                </div>
-
-                <!-- SECTION: ARCHIVE -->
-                <div id="archive-view" class="flex-1 overflow-y-auto px-4 py-2 space-y-2 hidden opacity-60 hover:opacity-100 transition-opacity min-h-0">
-                    <div class="flex items-center gap-4 p-3 rounded-2xl bg-white/5 cursor-pointer hover:bg-white/10 transition">
-                        <div class="w-12 h-12 rounded-full bg-black/40 border border-white/10 flex items-center justify-center text-white/50 shrink-0"><i class="fas fa-flag-checkered text-xl"></i></div>
-                        <div class="flex-grow overflow-hidden">
-                            <h4 class="text-white/70 font-semibold text-sm truncate">Hackathon 2024</h4>
-                            <p class="text-[11px] text-white/40 truncate">Group closed & archived</p>
+                    <div class="p-3.5 rounded-2xl glass-pill flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-shield-alt text-indigo-400 w-5 text-center"></i>
+                            <div>
+                                <p class="text-xs font-semibold text-white">Connect OS 1.0</p>
+                                <p class="text-[10px] text-slate-400">Real-time multi-user campus messaging</p>
+                            </div>
                         </div>
+                        <span class="text-[10px] font-bold text-blue-400 bg-blue-500/15 px-2 py-1 rounded-md">LIVE</span>
                     </div>
-                </div>
-
-                <!-- Mobile bottom nav -->
-                <div class="lg:hidden shrink-0 border-t border-white/10 bg-white/5 backdrop-blur-xl flex justify-around p-3 z-20">
-                    <button onclick="switchSection('chats')" class="flex flex-col items-center gap-1 text-white p-2 w-16"><i class="fas fa-comment text-lg"></i><span class="text-[9px]">Chats</span></button>
-                    <button onclick="switchSection('requests')" class="flex flex-col items-center gap-1 text-white/60 hover:text-white p-2 w-16"><i class="fas fa-user-friends text-lg"></i><span class="text-[9px]">Requests</span></button>
-                    <button onclick="openModal('themeModal')" class="flex flex-col items-center gap-1 text-white/60 hover:text-white p-2 w-16"><i class="fas fa-paint-brush text-lg"></i><span class="text-[9px]">Theme</span></button>
-                    <button id="mobileLogoutBtn" class="flex flex-col items-center gap-1 text-white/60 hover:text-red-400 p-2 w-16"><i class="fas fa-sign-out-alt text-lg"></i><span class="text-[9px]">Logout</span></button>
                 </div>
             </div>
 
-            <!-- Column 3: Active Chat Area -->
-            <div id="col-chat" class="w-full flex-grow flex-col h-full bg-glass-panel lg:bg-transparent relative overflow-hidden pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-                
-                <div id="emptyChatState" class="absolute inset-0 flex flex-col items-center justify-center z-20 bg-black/20 backdrop-blur-sm">
-                    <div class="w-24 h-24 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/30 text-4xl mb-6"><i class="fas fa-comments"></i></div>
-                    <h2 class="text-xl font-bold text-white mb-2 tracking-wide">IEDC Connect</h2>
-                    <p class="text-white/50 text-sm max-w-xs text-center">Select a group from the list or create a new one to start messaging.</p>
+            <!-- Bottom Navigation Bar (Matches Mockup) -->
+            <nav class="h-[66px] border-t border-white/10 bg-[#080f24]/95 backdrop-blur-xl grid grid-cols-4 shrink-0 px-2">
+                <button id="nav-chats" onclick="switchBottomTab('chats')" class="nav-item active flex flex-col items-center justify-center gap-1">
+                    <i class="fas fa-comment-dots text-[18px]"></i>
+                    <span class="text-[11px] font-medium">Chats</span>
+                </button>
+                <button id="nav-communities" onclick="switchBottomTab('communities')" class="nav-item flex flex-col items-center justify-center gap-1">
+                    <i class="fas fa-users text-[18px]"></i>
+                    <span class="text-[11px] font-medium">Communities</span>
+                </button>
+                <button id="nav-updates" onclick="switchBottomTab('updates')" class="nav-item flex flex-col items-center justify-center gap-1">
+                    <i class="fas fa-circle-notch text-[18px]"></i>
+                    <span class="text-[11px] font-medium">Updates</span>
+                </button>
+                <button id="nav-profile" onclick="switchBottomTab('profile')" class="nav-item flex flex-col items-center justify-center gap-1">
+                    <i class="fas fa-user text-[18px]"></i>
+                    <span class="text-[11px] font-medium">Profile</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- =====================================================================
+             RIGHT PANE: ACTIVE CHAT CONVERSATION ROOM (WHATSAPP-STYLE)
+             ===================================================================== -->
+        <main id="rightPane" class="hidden md:flex flex-1 h-full flex-col bg-[#050a1a]/75 relative min-w-0">
+
+            <!-- Empty State (Desktop when no chat is open) -->
+            <div id="emptyChatState" class="flex-1 flex flex-col items-center justify-center text-center p-8">
+                <div class="w-24 h-24 rounded-3xl bg-gradient-to-tr from-blue-600/25 via-indigo-600/20 to-sky-400/20 border border-white/10 flex items-center justify-center mb-6 shadow-[0_0_40px_rgba(59,130,246,0.2)]">
+                    <i class="fas fa-comments text-4xl text-blue-400"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-white tracking-tight">IEDC Connect <span class="text-blue-400">OS 1.0</span></h2>
+                <p class="text-sm text-slate-400 max-w-md mt-2 leading-relaxed">
+                    Select any MET'S IEDC channel or direct message on the left to start collaborating in real time.
+                </p>
+                <div class="mt-6 flex items-center gap-2 text-[11px] text-slate-500">
+                    <i class="fas fa-lock text-blue-400"></i> Real-time cloud sync &bull; Connect &bull; Collaborate &bull; Innovate
+                </div>
+            </div>
+
+            <!-- Active Chat Room -->
+            <div id="activeChatRoom" class="hidden flex-1 flex flex-col h-full min-h-0">
+
+                <!-- Chat Room Header -->
+                <header class="h-[68px] px-4 md:px-6 border-b border-white/10 bg-[#091028]/90 backdrop-blur-xl flex items-center justify-between gap-3 shrink-0">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button onclick="closeChatRoom()" aria-label="Back to chats" class="md:hidden w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-200 shrink-0">
+                            <i class="fas fa-arrow-left"></i>
+                        </button>
+                        <div id="activeChatAvatar" onclick="openChatInfoModal()" class="cursor-pointer shrink-0"></div>
+                        <div onclick="openChatInfoModal()" class="min-w-0 cursor-pointer">
+                            <div class="flex items-center gap-1.5">
+                                <h2 id="activeChatName" class="text-[15px] font-bold text-white truncate">Chat Name</h2>
+                                <i id="activeChatVerified" class="hidden fas fa-check-circle text-[#38bdf8] text-xs shrink-0"></i>
+                            </div>
+                            <p id="activeChatStatus" class="text-[11px] text-slate-400 truncate">Live Channel</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="startCall('video')" aria-label="Video call" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+                            <i class="fas fa-video text-sm"></i>
+                        </button>
+                        <button onclick="startCall('voice')" aria-label="Voice call" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+                            <i class="fas fa-phone text-sm"></i>
+                        </button>
+                        <button onclick="openChatInfoModal()" aria-label="Chat info" class="w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white transition">
+                            <i class="fas fa-info-circle text-sm"></i>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Messages Feed -->
+                <div id="messagesFeed" class="flex-1 overflow-y-auto thin-scroll px-4 md:px-6 py-4 flex flex-col gap-3"></div>
+
+                <!-- Reply Quote Bar -->
+                <div id="replyPreviewBar" class="hidden mx-4 mb-1 px-3.5 py-2 rounded-2xl bg-[#10193a] border-l-4 border-sky-400 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p id="replyPreviewSender" class="text-[11px] font-bold text-sky-400 truncate"></p>
+                        <p id="replyPreviewText" class="text-xs text-slate-300 truncate"></p>
+                    </div>
+                    <button onclick="cancelReply()" class="text-slate-400 hover:text-white p-1">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
                 </div>
 
-                <!-- Active Chat Elements -->
-                <div id="activeChatContainer" class="flex flex-col h-full hidden relative z-10 min-h-0">
-                    
-                    <header class="h-[72px] md:h-[88px] border-b border-glass-border flex items-center justify-between px-4 md:px-6 shrink-0 bg-white/5 backdrop-blur-md z-30 cursor-pointer hover:bg-white/10 transition-colors" onclick="toggleGroupInfo()">
-                        <div class="flex items-center gap-3 md:gap-4 overflow-hidden">
-                            <button id="backToChatsBtn" class="lg:hidden w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-white mr-1 hover:bg-white/20 transition shrink-0" onclick="event.stopPropagation(); closeMobileChat()"><i class="fas fa-arrow-left text-sm"></i></button>
-                            <div class="w-10 h-10 md:w-12 md:h-12 rounded-full border border-white/20 bg-[#0f1115] flex items-center justify-center text-white shadow-lg overflow-hidden shrink-0">
-                                <img id="activeChatIcon" src="" class="w-full h-full object-cover opacity-90">
-                            </div>
-                            <div class="overflow-hidden">
-                                <h2 id="activeChatTitle" class="text-base md:text-lg font-semibold text-white leading-tight truncate">Select a Chat</h2>
-                                <p id="activeChatMembersText" class="text-[10px] md:text-[11px] text-white/50 font-medium mt-0.5 truncate">Click here for group info</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1 md:gap-3 text-white/60 shrink-0">
-                            <button onclick="event.stopPropagation(); toggleInChatSearch()" class="w-8 h-8 md:w-10 md:h-10 rounded-full hover:bg-white/10 hover:text-white flex items-center justify-center transition"><i class="fas fa-search text-sm"></i></button>
-                            <button onclick="event.stopPropagation(); initiateCall('video')" title="Video Call" class="w-8 h-8 md:w-10 md:h-10 rounded-full hover:bg-white/10 hover:text-white flex items-center justify-center transition bg-white/5 border border-white/5"><i class="fas fa-video text-sm text-blue-400"></i></button>
-                            <button onclick="event.stopPropagation(); initiateCall('audio')" title="Voice Call" class="w-8 h-8 md:w-10 md:h-10 rounded-full hover:bg-white/10 hover:text-white flex items-center justify-center transition bg-white/5 border border-white/5 hidden sm:flex"><i class="fas fa-phone text-sm text-blue-400"></i></button>
-                        </div>
-                    </header>
+                <!-- Quick Emoji Picker Tray -->
+                <div id="emojiTray" class="hidden mx-4 mb-1.5 p-2 rounded-2xl bg-[#10193a]/95 border border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
 
-                    <!-- In-Chat Search Overlay -->
-                    <div id="inChatSearchBox" class="hidden absolute top-[72px] md:top-[88px] w-full bg-black/80 backdrop-blur-xl border-b border-white/10 p-3 flex gap-2 z-20">
-                        <input type="text" id="messageSearchInput" placeholder="Search in this chat..." class="glass-input flex-grow rounded-lg py-2 px-4 text-sm">
-                        <button onclick="toggleInChatSearch()" class="px-4 text-white/50 hover:text-white text-xs font-bold uppercase">Close</button>
+                <!-- Message Composer Bar -->
+                <footer class="px-3 md:px-5 py-3 border-t border-white/10 bg-[#080f24]/95 backdrop-blur-xl flex items-center gap-2 shrink-0">
+                    <button onclick="toggleEmojiTray()" aria-label="Emojis" class="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white shrink-0">
+                        <i class="far fa-smile text-lg"></i>
+                    </button>
+
+                    <label aria-label="Attach photo" class="w-10 h-10 rounded-full hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer shrink-0">
+                        <i class="fas fa-paperclip text-base"></i>
+                        <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    </label>
+
+                    <div class="flex-1 relative">
+                        <input
+                            id="messageInput"
+                            type="text"
+                            autocomplete="off"
+                            oninput="updateSendButtonState()"
+                            onkeydown="if(event.key === 'Enter' && !event.shiftKey){ event.preventDefault(); sendMessage(); }"
+                            placeholder="Message..."
+                            class="w-full bg-white/[0.06] border border-white/10 focus:border-blue-500/70 rounded-full py-2.5 px-4 text-sm text-white placeholder-slate-400 outline-none select-text"
+                        >
                     </div>
 
-                    <div id="adminOnlyNotice" class="hidden p-4 shrink-0 bg-black/60 backdrop-blur-xl border-b border-glass-border z-20 text-center"></div>
+                    <button onclick="handleSendOrMic()" aria-label="Send message" class="w-11 h-11 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 hover:brightness-110 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-blue-600/30 transition shrink-0">
+                        <i id="sendOrMicIcon" class="fas fa-microphone text-sm"></i>
+                    </button>
+                </footer>
+            </div>
+        </main>
+    </div>
 
-                    <!-- Messages Container -->
-                    <div id="messages-container" class="flex-1 overflow-y-auto p-4 md:p-8 flex flex-col gap-4 relative z-10 min-h-0" style="background-color: var(--chat-bg-color); background-image: var(--chat-bg-image); background-size: cover; background-position: center; background-attachment: fixed; background-blend-mode: overlay;">
-                        <div id="loadingMessages" class="flex justify-center py-10"><div class="spinner"></div></div>
+    <!-- =====================================================================
+         MODALS & OVERLAYS
+         ===================================================================== -->
+
+    <!-- New Chat / Group Modal -->
+    <div id="newChatModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl bg-[#0e152e] border border-white/15 p-6 shadow-2xl max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between mb-4 shrink-0">
+                <h3 class="text-lg font-bold text-white">New Conversation</h3>
+                <button onclick="closeNewChatModal()" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+            <div class="space-y-4 overflow-y-auto thin-scroll pr-1">
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Type</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="typeGroupBtn" onclick="selectNewChatType('group')" class="py-2.5 rounded-xl text-xs font-semibold border border-blue-500 bg-blue-500/20 text-blue-300">
+                            <i class="fas fa-users mr-1.5"></i> New Group
+                        </button>
+                        <button type="button" id="typeDirectBtn" onclick="selectNewChatType('direct')" class="py-2.5 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-300">
+                            <i class="fas fa-user mr-1.5"></i> Direct Message
+                        </button>
                     </div>
-
-                    <footer id="chatFooter" class="p-3 md:p-6 shrink-0 bg-white/5 backdrop-blur-xl border-t border-glass-border z-20">
-                        <form id="chatForm" class="flex items-end gap-2 md:gap-3 max-w-5xl mx-auto relative">
-                            <button type="button" class="w-10 h-10 md:w-12 md:h-12 rounded-full hover:bg-white/10 flex items-center justify-center text-white/50 hover:text-white shrink-0 transition"><i class="fas fa-plus text-lg"></i></button>
-                            <div class="flex-grow relative flex items-center bg-black/40 border border-white/10 rounded-3xl p-1 pr-1.5 md:pr-2 shadow-inner focus-within:border-white/30 focus-within:bg-black/60 transition-all min-h-[44px]">
-                                <input type="text" id="messageInput" class="w-full bg-transparent outline-none text-sm md:text-base text-white placeholder-white/40 py-2 md:py-3 px-3 md:px-4" placeholder="Message..." autocomplete="off">
-                                <button type="submit" id="sendBtn" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-blue-500 hover:bg-blue-600 text-white flex items-center justify-center shrink-0 transition shadow-lg disabled:opacity-50"><i class="fas fa-paper-plane text-xs md:text-sm -ml-0.5 mt-0.5"></i></button>
-                            </div>
-                        </form>
-                    </footer>
                 </div>
 
-                <!-- Group Info Sliding Right Panel -->
-                <div id="groupInfoPanel" class="slide-panel absolute top-0 right-0 w-full md:w-[380px] h-full bg-black/80 backdrop-blur-3xl border-l border-white/10 z-[50] flex flex-col overflow-y-auto">
-                    <div class="p-6 border-b border-white/5 flex items-center gap-4 shrink-0 sticky top-0 bg-black/50 backdrop-blur-xl z-10">
-                        <button onclick="toggleGroupInfo()" class="w-8 h-8 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition flex items-center justify-center"><i class="fas fa-times"></i></button>
-                        <h3 class="text-white font-bold text-lg">Group Info</h3>
+                <!-- Group Creation Section -->
+                <div id="newGroupFields" class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Group Name</label>
+                        <input id="newChatNameInput" type="text" placeholder="e.g., Hackathon Squad 2026" class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white outline-none select-text">
                     </div>
-                    <div class="p-6 flex flex-col items-center text-center border-b border-white/5">
-                        <div class="w-32 h-32 rounded-full bg-white/5 border-2 border-white/10 overflow-hidden mb-4 relative group">
-                            <img id="infoGroupIcon" src="" class="w-full h-full object-cover opacity-90">
-                            <div id="editIconOverlay" class="hidden absolute inset-0 bg-black/60 flex items-center justify-center text-white text-xl cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity" onclick="promptEditIcon()"><i class="fas fa-camera"></i></div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Description</label>
+                        <input id="newChatDescInput" type="text" placeholder="What is this group about?" class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-4 py-2.5 text-xs text-white outline-none select-text">
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Add Members (Optional)</label>
+                            <span id="selectedMemberCount" class="text-[10px] font-bold text-blue-400">0 selected</span>
                         </div>
-                        <h2 id="infoGroupName" class="text-2xl font-bold text-white mb-1 px-4">Name</h2>
-                        <p id="infoGroupMembersCount" class="text-white/50 text-xs uppercase tracking-widest font-semibold">1 Member</p>
+                        <input id="groupMemberSearch" type="text" oninput="renderGroupMemberPicker()" placeholder="Search members by name or email..." class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2 text-xs text-white outline-none mb-2 select-text">
+                        <div id="groupMemberPicker" class="space-y-1.5 max-h-36 overflow-y-auto thin-scroll"></div>
                     </div>
-                    <div class="p-6 border-b border-white/5">
-                        <div class="flex justify-between items-center mb-3">
-                            <h4 class="text-[10px] text-blue-400 uppercase tracking-widest font-bold">Description</h4>
-                            <button id="editDescBtn" class="hidden text-white/40 hover:text-white p-2" onclick="promptEditDesc()"><i class="fas fa-pen text-xs"></i></button>
-                        </div>
-                        <p id="infoGroupDesc" class="text-white/70 text-sm font-light leading-relaxed break-words">No description provided.</p>
-                    </div>
-                    <div id="adminSettingsSection" class="hidden p-6 border-b border-white/5 bg-blue-500/5">
-                        <h4 class="text-[10px] text-blue-400 uppercase tracking-widest font-bold mb-5 flex items-center gap-2"><i class="fas fa-shield-alt"></i> Settings</h4>
-                        <div class="flex items-center justify-between mb-6">
-                            <div><p class="text-white text-sm font-medium">Edit Info</p></div>
-                            <select id="settingEditInfo" onchange="updateGroupSetting('editInfo', this.value)" class="bg-black/50 border border-white/10 text-white text-xs rounded-lg py-1 px-2 outline-none"><option value="all">All Members</option><option value="admins">Admins Only</option></select>
-                        </div>
-                        <div class="flex items-center justify-between mb-4">
-                            <div><p class="text-white text-sm font-medium">Send Messages</p></div>
-                            <select id="settingSendMsg" onchange="updateGroupSetting('sendMessages', this.value)" class="bg-black/50 border border-white/10 text-white text-xs rounded-lg py-1 px-2 outline-none"><option value="all">All Members</option><option value="admins">Admins Only</option></select>
-                        </div>
-                        <button onclick="generateInviteLink()" class="w-full mt-4 bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold py-3 rounded-xl transition"><i class="fas fa-link"></i> Copy Invite Link</button>
-                    </div>
-                    <div class="p-6 flex-grow pb-24">
-                        <h4 class="text-[10px] text-blue-400 uppercase tracking-widest font-bold mb-4">Members</h4>
-                        <div id="infoMembersList" class="space-y-4"></div>
-                    </div>
+                    <button onclick="createNewChat()" class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/30 transition">
+                        Create Group
+                    </button>
+                </div>
+
+                <!-- Direct Message Directory Section -->
+                <div id="newDirectFields" class="hidden space-y-3">
+                    <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Find People by Email or Name</p>
+                    <input id="directUserSearch" type="text" oninput="renderUsersDirectory()" placeholder="Search name or email..." class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-3.5 py-2.5 text-xs text-white outline-none select-text">
+                    <div id="liveUsersDirectory" class="space-y-2 max-h-56 overflow-y-auto thin-scroll"></div>
                 </div>
             </div>
         </div>
     </div>
+    <!-- Chat Info & Group Members Modal -->
+    <div id="chatInfoModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl bg-[#0e152e] border border-white/15 p-6 shadow-2xl relative max-h-[88vh] flex flex-col">
+            <button onclick="document.getElementById('chatInfoModal').classList.add('hidden')" class="absolute right-4 top-4 w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+            <div class="text-center shrink-0">
+                <div id="infoModalAvatar" class="flex justify-center mb-3"></div>
+                <h3 id="infoModalName" class="text-lg font-bold text-white"></h3>
+                <p id="infoModalSub" class="text-xs text-blue-400 mt-0.5"></p>
+                <p id="infoModalDesc" class="text-xs text-slate-300 mt-3 p-3 rounded-2xl bg-white/[0.04] border border-white/10 leading-relaxed"></p>
+            </div>
 
-    <!-- Global Scripts -->
-    <script>
-        window.switchSection = function(section) {
-            document.querySelectorAll('.menu-nav-btn').forEach(btn => {
-                btn.classList.remove('bg-glass-active', 'text-white');
-                btn.classList.add('hover:bg-glass-hover', 'text-white/60');
-            });
-            const activeBtn = document.getElementById('nav-' + section);
-            if(activeBtn) {
-                activeBtn.classList.remove('hover:bg-glass-hover', 'text-white/60');
-                activeBtn.classList.add('bg-glass-active', 'text-white');
-            }
-            ['chats', 'requests', 'marketplace', 'archive'].forEach(s => {
-                const el = document.getElementById(s + '-view');
-                if(el) el.classList.add('hidden');
-            });
-            const targetView = document.getElementById(section + '-view');
-            if(targetView) targetView.classList.remove('hidden');
-            
-            if (window.innerWidth <= 1024) document.getElementById('main-app').classList.remove('mobile-view-chat');
-        };
+            <!-- Group Management Section (Shown for groups only) -->
+            <div id="groupManageSection" class="hidden mt-4 pt-4 border-t border-white/10 space-y-4 overflow-y-auto thin-scroll pr-1">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-2">Group Members</p>
+                    <div id="groupMembersList" class="space-y-1.5 max-h-36 overflow-y-auto thin-scroll"></div>
+                </div>
 
-        window.openMobileChat = function() {
-            if (window.innerWidth <= 1024) document.getElementById('main-app').classList.add('mobile-view-chat');
-        }
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider font-bold text-slate-400 mb-2">Add Member to Group</p>
+                    <input id="addMemberSearch" type="text" oninput="renderAddMemberCandidates()" placeholder="Search registered user by email or name..." class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-3 py-2 text-xs text-white outline-none mb-2 select-text">
+                    <div id="addMemberCandidates" class="space-y-1.5 max-h-32 overflow-y-auto thin-scroll"></div>
+                </div>
 
-        window.closeMobileChat = function() {
-            document.getElementById('main-app').classList.remove('mobile-view-chat');
-        }
-        
-        // PWA Install Logic (Android/Desktop)
-        let deferredPrompt;
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault(); deferredPrompt = e;
-            const installBanner = document.getElementById('pwaInstallBanner');
-            if(installBanner) { installBanner.classList.remove('translate-y-[-150%]'); installBanner.classList.add('translate-y-0'); }
-        });
-        const installBtn = document.getElementById('pwaInstallBtn');
-        if(installBtn) {
-            installBtn.addEventListener('click', async () => {
-                document.getElementById('pwaInstallBanner').style.display = 'none';
-                if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
-            });
-        }
-    </script>
+                <button onclick="leaveActiveGroup()" class="w-full py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-xs font-bold uppercase tracking-wider transition">
+                    <i class="fas fa-sign-out-alt mr-1.5"></i> Leave Group
+                </button>
+            </div>
+        </div>
+    </div>
 
-    <!-- Firebase Logic -->
+    <!-- Fresh-Install Email / Profile Onboarding Modal -->
+    <div id="onboardingModal" class="hidden fixed inset-0 z-[55] bg-[#040815]/90 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl bg-[#0e152e] border border-white/15 p-7 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white text-2xl shadow-lg shadow-blue-500/30 mb-3">
+                    <i class="fas fa-comments"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white">Welcome to IEDC Connect</h3>
+                <p class="text-xs text-slate-400 mt-1">Sign in with your email and name so friends can message you or add you to groups.</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Name</label>
+                    <input id="onboardNameInput" type="text" placeholder="e.g., Arjun Nair" class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white outline-none select-text">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Email Address</label>
+                    <input id="onboardEmailInput" type="email" placeholder="student@example.com" class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white outline-none select-text">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Department / Role (Optional)</label>
+                    <input id="onboardRoleInput" type="text" placeholder="e.g., S6 CSE • IEDC Member" class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-xl px-4 py-3 text-sm text-white outline-none select-text">
+                </div>
+                <button onclick="completeOnboarding()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/30 transition">
+                    Continue to Chats
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Post Campus Update Modal -->
+    <div id="statusModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl bg-[#0e152e] border border-white/15 p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white">Post Campus Update</h3>
+                <button onclick="closeStatusModal()" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-slate-300">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+            <textarea id="statusTextInput" rows="3" placeholder="Share an announcement, project milestone, or update..." class="w-full bg-black/30 border border-white/10 focus:border-blue-500 rounded-2xl p-3.5 text-sm text-white placeholder-slate-400 outline-none resize-none select-text"></textarea>
+            <button onclick="postStatusUpdate()" class="w-full mt-4 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:brightness-110 text-white text-xs font-bold uppercase tracking-wider shadow-lg shadow-blue-600/30 transition">
+                Publish Live Update
+            </button>
+        </div>
+    </div>
+
+    <!-- Voice / Video Call Overlay -->
+    <div id="callModal" class="hidden fixed inset-0 z-50 bg-[#050a1a]/95 backdrop-blur-2xl flex flex-col items-center justify-between py-14 px-6">
+        <div class="text-center">
+            <p id="callTypeLabel" class="text-xs uppercase tracking-widest text-blue-400 font-bold mb-2">IEDC Connect Voice Call</p>
+            <h3 id="callTargetName" class="text-2xl font-bold text-white">MET'S IEDC</h3>
+            <p id="callTimer" class="text-sm text-slate-400 mt-1">Ringing...</p>
+        </div>
+        <div id="callAvatarHolder" class="p-4 rounded-full bg-blue-500/10 border border-blue-400/30 shadow-[0_0_60px_rgba(59,130,246,0.35)]"></div>
+        <div class="flex items-center gap-6">
+            <button onclick="showToast('Microphone toggled')" class="w-14 h-14 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white text-lg">
+                <i class="fas fa-microphone-slash"></i>
+            </button>
+            <button onclick="endCall()" class="w-16 h-16 rounded-full bg-red-500 hover:bg-red-600 flex items-center justify-center text-white text-xl shadow-lg shadow-red-500/40">
+                <i class="fas fa-phone-slash"></i>
+            </button>
+            <button onclick="showToast('Speaker toggled')" class="w-14 h-14 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white text-lg">
+                <i class="fas fa-volume-up"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] px-5 py-2.5 rounded-full bg-[#111b3d]/95 border border-blue-400/30 shadow-2xl backdrop-blur-xl text-xs font-semibold text-white flex items-center gap-2">
+        <i class="fas fa-check-circle text-sky-400"></i>
+        <span id="toastText">Done</span>
+    </div>
+
+    <!-- =====================================================================
+         REAL-TIME CLOUD ENGINE (FIREBASE + FIRESTORE)
+         ===================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, getDoc, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp, updateDoc, arrayUnion, deleteDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import {
+            getAuth,
+            signInWithCustomToken,
+            signInAnonymously,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            getDoc,
+            getDocs,
+            addDoc,
+            updateDoc,
+            collection,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const firebaseConfig = {
+        // Resolve environment configuration safely (works in preview & standalone hosting)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'iedc-connect-os-1';
+        const fallbackConfig = {
             apiKey: "AIzaSyAIn9hB7Hx4Nwwk5Ar9bE3tFuo40VkBcc8",
             authDomain: "metsiedc-3010e.firebaseapp.com",
             databaseURL: "https://metsiedc-3010e-default-rtdb.firebaseio.com",
             projectId: "metsiedc-3010e",
             storageBucket: "metsiedc-3010e.firebasestorage.app",
             messagingSenderId: "954403413150",
-            appId: "1:954403413150:web:2523a3377f15a3d6002f8f",
-            measurementId: "G-6E7EK0D7JG"
+            appId: "1:954403413150:web:2523a3377f15a3d6002f8f"
         };
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : fallbackConfig;
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
 
+        // Strict Firestore Path Helpers
+        const publicCol = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
+        const publicDoc = (name, id) => doc(db, 'artifacts', appId, 'public', 'data', name, id);
+        const privateReadDoc = (uid) => doc(db, 'artifacts', appId, 'users', uid, 'settings', 'read_receipts');
+
+        // Live Application State
         let currentUser = null;
-        let currentUserName = "User";
-        let currentUserAvatar = "https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff";
-        let activeGroupId = null;
-        let activeGroupData = null;
-        let activeMessagesUnsubscribe = null;
-        let activeGroupUnsubscribe = null;
-        let allGroups = [];
-        let currentMessages = [];
-        let jitsiApi = null;
-        let ringtone = document.getElementById('ringtoneAudio');
-        let callListenerUnsubscribe = null;
+        let currentProfile = { displayName: '', email: '', role: "MET'S IEDC Member" };
+        let chats = [];
+        let allMessages = [];
+        let allUsers = [];
+        let liveUpdates = [];
+        let readState = {};
+        let unsubscribers = [];
+        let selectedNewGroupMembers = new Set();
 
-        lucide.createIcons();
+        let currentFilter = 'all';
+        let activeChatId = null;
+        let replyingTo = null;
+        let callInterval = null;
+        let callSeconds = 0;
 
-        window.openModal = function(id) {
-            const modal = document.getElementById(id);
-            if(modal) { modal.classList.remove('hidden'); setTimeout(() => { modal.classList.remove('opacity-0'); modal.querySelector('div').classList.remove('scale-95'); }, 10); }
-        };
-        window.closeModal = function(id) {
-            const modal = document.getElementById(id);
-            if(modal) { modal.classList.add('opacity-0'); modal.querySelector('div').classList.add('scale-95'); setTimeout(() => modal.classList.add('hidden'), 300); }
-        };
+        const quickEmojis = ['🚀', '👍', '🔥', '💡', '🎉', '❤️', '😂', '👏', '🙌', '💻', '✨', '👀', '💯', '🤝'];
 
-        function initThemes() {
-            const savedWP = localStorage.getItem('iedc_chat_wp');
-            const savedTheme = localStorage.getItem('iedc_chat_theme');
-            if(savedWP) window.setWallpaper(savedWP, false);
-            if(savedTheme) window.setBubbleTheme(savedTheme, false);
-        }
-        initThemes();
+        /* =========================================================================
+           AUTHENTICATION & REAL-TIME BOOTSTRAP
+           ========================================================================= */
+        async function bootstrapApp() {
+            renderEmojiTray();
+            if (window.lucide) lucide.createIcons();
 
-        window.setWallpaper = function(url, showMsg = true) {
-            const root = document.documentElement;
-            if(url === 'none') { root.style.setProperty('--chat-bg-image', 'none'); localStorage.removeItem('iedc_chat_wp'); } 
-            else { root.style.setProperty('--chat-bg-image', `url('${url}')`); localStorage.setItem('iedc_chat_wp', url); }
-            if(showMsg) window.closeModal('themeModal');
-        };
-
-        window.setBubbleTheme = function(color, showMsg = true) {
-            const themes = {
-                blue:   { out: 'rgba(59, 130, 246, 0.2)', border: 'rgba(59, 130, 246, 0.3)' },
-                green:  { out: 'rgba(16, 185, 129, 0.2)', border: 'rgba(16, 185, 129, 0.3)' },
-                purple: { out: 'rgba(168, 85, 247, 0.2)', border: 'rgba(168, 85, 247, 0.3)' },
-                orange: { out: 'rgba(249, 115, 22, 0.2)', border: 'rgba(249, 115, 22, 0.3)' }
-            };
-            if(themes[color]) {
-                document.documentElement.style.setProperty('--bubble-out-color', themes[color].out);
-                document.documentElement.style.setProperty('--bubble-out-border', themes[color].border);
-                localStorage.setItem('iedc_chat_theme', color);
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else if (!auth.currentUser) {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error('Auth error:', err);
+                showToast('Connection error. Please refresh.');
             }
-            if(showMsg) window.closeModal('themeModal');
-        };
+        }
 
-        // Auth
         onAuthStateChanged(auth, async (user) => {
-            if (user) {
-                currentUser = user;
-                try {
-                    const docSnap = await getDoc(doc(db, "users", user.uid, "profile", "userProfile"));
-                    if (docSnap.exists()) {
-                        const data = docSnap.data();
-                        currentUserName = data.name || user.displayName || user.email.split('@')[0];
-                        if (data.profileImage) currentUserAvatar = data.profileImage;
-                    } else if (user.displayName) { currentUserName = user.displayName; } 
-                    else if (user.email) { currentUserName = user.email.split('@')[0]; }
-                } catch(e) { console.error(e); }
-                
-                window.currentUserName = currentUserName;
-                document.getElementById('myName').textContent = currentUserName.split(' ')[0];
-                document.getElementById('myAvatar').src = currentUserAvatar;
-                if(document.getElementById('myAvatarMobile')) document.getElementById('myAvatarMobile').src = currentUserAvatar;
+            if (!user) return;
+            currentUser = user;
 
-                const urlParams = new URLSearchParams(window.location.search);
-                if (urlParams.get('join')) await handleJoinLink(urlParams.get('join'));
-
-                loadGroups();
-                listenForGlobalIncomingCalls();
-            } else {
-                window.location.href = 'connect-login.html';
+            try {
+                await ensureUserProfile(user);
+                startRealtimeListeners(user.uid);
+            } catch (err) {
+                console.error('Initialization error:', err);
+                showToast('Could not sync cloud data.');
             }
         });
 
-        // Group Creation
-        document.getElementById('createGroupForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('createGroupBtn');
-            const name = document.getElementById('newGroupName').value.trim();
-            const desc = document.getElementById('newGroupDesc').value.trim();
-            const icon = document.getElementById('newGroupIcon').value.trim() || 'https://ui-avatars.com/api/?name='+name+'&background=3b82f6&color=fff';
-            
-            if(!name || !currentUser) return;
-            btn.disabled = true; btn.innerHTML = '<div class="spinner"></div>';
-            try {
-                const groupRef = await addDoc(collection(db, "group_chats"), {
-                    name: name, description: desc, iconUrl: icon, admins: [currentUser.uid], members: [currentUser.uid],
-                    settings: { sendMessages: 'all', editInfo: 'all' }, createdAt: serverTimestamp(), createdBy: currentUser.uid
-                });
-                await addDoc(collection(db, "group_chats", groupRef.id, "messages"), {
-                    text: `${currentUserName} created group "${name}"`, type: "system", timestamp: serverTimestamp()
-                });
-                window.closeModal('createGroupModal');
-                document.getElementById('createGroupForm').reset();
-                setTimeout(() => window.openGroup(groupRef.id), 500);
-            } catch(e) { alert("Failed to create group."); } finally { btn.disabled = false; btn.textContent = 'Create Group'; }
-        });
-
-        function loadGroups() {
-            const q = query(collection(db, "group_chats"), orderBy("createdAt", "desc"));
-            onSnapshot(q, (snapshot) => {
-                const container = document.getElementById('chatListContainer');
-                allGroups = [];
-                let html = '';
-                snapshot.forEach(doc => {
-                    const data = { id: doc.id, ...doc.data() };
-                    allGroups.push(data);
-                    const isMember = data.members && data.members.includes(currentUser.uid);
-                    html += `
-                        <div onclick="openGroup('${data.id}')" class="flex items-center gap-3 p-3 rounded-2xl cursor-pointer group transition-all ${isMember ? 'bg-glass-active opacity-100' : 'hover:bg-glass-hover opacity-60'}">
-                            <div class="w-10 h-10 md:w-12 md:h-12 rounded-full border border-white/10 bg-[#0f1115] flex items-center justify-center text-white shrink-0 overflow-hidden group-hover:scale-105 transition-transform">
-                                <img src="${data.iconUrl || 'https://ui-avatars.com/api/?name='+data.name}" class="w-full h-full object-cover opacity-90">
-                            </div>
-                            <div class="flex-grow overflow-hidden">
-                                <h4 class="text-white font-semibold text-sm truncate tracking-wide">${data.name}</h4>
-                                <p class="text-xs text-white/50 truncate font-light">${isMember ? 'Tap to chat' : 'Tap to join'}</p>
-                            </div>
-                        </div>`;
-                });
-                container.innerHTML = html || `<p class="text-white/40 text-xs text-center pt-8">No groups found.</p>`;
-            }, (e) => {
-                document.getElementById('chatListContainer').innerHTML = `<p class="text-red-400 text-xs p-4">Could not load chats. Check connection.</p>`;
-            });
+        async function ensureUserProfile(user) {
+            const ref = publicDoc('iedc_users', user.uid);
+            const snap = await getDoc(ref);
+            if (snap.exists() && snap.data().setupComplete) {
+                currentProfile = snap.data();
+                await updateDoc(ref, { online: true, lastSeen: Date.now() });
+                updateProfileUI();
+            } else if (user.email) {
+                // User already signed in with Email/Google from login.html
+                currentProfile = {
+                    uid: user.uid,
+                    displayName: user.displayName || user.email.split('@')[0],
+                    email: user.email,
+                    role: "MET'S IEDC Member",
+                    setupComplete: true,
+                    online: true,
+                    lastSeen: Date.now()
+                };
+                await setDoc(ref, currentProfile, { merge: true });
+                updateProfileUI();
+            } else {
+                // Fresh install / first-time launch: prompt user for Name & Email
+                currentProfile = {
+                    uid: user.uid,
+                    displayName: '',
+                    email: '',
+                    role: "MET'S IEDC Member",
+                    setupComplete: false,
+                    online: true,
+                    lastSeen: Date.now()
+                };
+                updateProfileUI();
+                document.getElementById('onboardingModal').classList.remove('hidden');
+                document.getElementById('onboardNameInput').focus();
+            }
         }
 
-        // Group Search
-        document.getElementById('groupSearchInput').addEventListener('input', (e) => {
-            const val = e.target.value.toLowerCase();
-            const container = document.getElementById('chatListContainer');
-            if(!val) { loadGroups(); return; }
-            let html = '';
-            allGroups.filter(g => g.name.toLowerCase().includes(val)).forEach(data => {
-                html += `<div onclick="openGroup('${data.id}')" class="flex items-center gap-3 p-3 rounded-2xl cursor-pointer bg-glass-active transition-all"><div class="w-10 h-10 rounded-full bg-[#0f1115] overflow-hidden"><img src="${data.iconUrl}" class="w-full h-full object-cover"></div><div class="flex-grow overflow-hidden"><h4 class="text-white font-semibold text-sm truncate">${data.name}</h4></div></div>`;
-            });
-            container.innerHTML = html || `<p class="text-white/40 text-xs text-center pt-4">No match.</p>`;
-        });
+        async function completeOnboarding() {
+            if (!currentUser) return;
+            const name = document.getElementById('onboardNameInput').value.trim();
+            const email = document.getElementById('onboardEmailInput').value.trim().toLowerCase();
+            const role = document.getElementById('onboardRoleInput').value.trim();
 
-        window.openGroup = async function(groupId) {
-            activeGroupId = groupId;
-            window.activeGroupId = groupId; 
-            document.getElementById('emptyChatState').classList.add('hidden');
-            document.getElementById('activeChatContainer').classList.remove('hidden');
-            document.getElementById('groupInfoPanel').classList.remove('open');
-            
-            if(window.innerWidth <= 1024) window.openMobileChat();
-            if(activeMessagesUnsubscribe) activeMessagesUnsubscribe();
-            if(activeGroupUnsubscribe) activeGroupUnsubscribe();
+            if (!name) return showToast('Please enter your name');
+            if (!email || !email.includes('@')) return showToast('Please enter a valid email address');
 
-            document.getElementById('messages-container').innerHTML = `<div id="loadingMessages" class="flex justify-center py-10"><div class="spinner"></div></div>`;
+            currentProfile = {
+                uid: currentUser.uid,
+                displayName: name,
+                email,
+                role: role || "MET'S IEDC Member",
+                setupComplete: true,
+                online: true,
+                lastSeen: Date.now()
+            };
 
-            activeGroupUnsubscribe = onSnapshot(doc(db, "group_chats", groupId), (docSnap) => {
-                if(docSnap.exists()) { activeGroupData = { id: docSnap.id, ...docSnap.data() }; updateGroupUI(); }
-            });
+            try {
+                await setDoc(publicDoc('iedc_users', currentUser.uid), currentProfile, { merge: true });
+                document.getElementById('onboardingModal').classList.add('hidden');
+                updateProfileUI();
+                showToast(`Welcome, ${name}!`);
+            } catch (err) {
+                console.error('Onboarding save error:', err);
+                showToast('Could not save profile');
+            }
+        }
 
-            const q = query(collection(db, "group_chats", groupId, "messages"), orderBy("timestamp", "asc"));
-            activeMessagesUnsubscribe = onSnapshot(q, (snapshot) => {
-                currentMessages = [];
-                snapshot.forEach(d => {
-                    const data = d.data();
-                    currentMessages.push({ id: d.id, ...data });
-                    if (data.type !== 'system' && data.senderId !== currentUser.uid && (!data.seenBy || !data.seenBy.includes(currentUser.uid))) {
-                        updateDoc(doc(db, "group_chats", groupId, "messages", d.id), { seenBy: arrayUnion(currentUser.uid) }).catch(()=>{});
+        function startRealtimeListeners(uid) {
+            if (!currentUser) return;
+            // Clean up any existing listeners before subscribing
+            unsubscribers.forEach(fn => fn());
+            unsubscribers = [];
+
+            // 1. Real-time Chat Rooms Listener
+            unsubscribers.push(onSnapshot(publicCol('iedc_chats'), (snap) => {
+                chats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderChatList();
+                renderCommunities();
+                updateUnreadTotal();
+                if (activeChatId) {
+                    const stillMember = isUserInChat(chats.find(c => c.id === activeChatId));
+                    if (!stillMember) {
+                        closeChatRoom();
+                    } else {
+                        updateActiveChatHeader();
+                        if (!document.getElementById('chatInfoModal').classList.contains('hidden')) {
+                            openChatInfoModal();
+                        }
                     }
-                });
-                renderMessages(currentMessages);
-            });
-        };
+                }
+            }, (err) => console.error('Chats listener error:', err)));
 
-        function updateGroupUI() {
-            if(!activeGroupData) return;
-            document.getElementById('activeChatTitle').textContent = activeGroupData.name;
-            document.getElementById('activeChatIcon').src = activeGroupData.iconUrl;
-            document.getElementById('activeChatMembersText').textContent = `${(activeGroupData.members || []).length} members`;
+            // 2. Real-time Messages Listener
+            unsubscribers.push(onSnapshot(publicCol('iedc_messages'), (snap) => {
+                allMessages = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                allMessages.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+                renderChatList();
+                updateUnreadTotal();
 
-            const isAdmin = (activeGroupData.admins || []).includes(currentUser.uid);
-            const isMember = (activeGroupData.members || []).includes(currentUser.uid);
-            const sendRule = (activeGroupData.settings || {}).sendMessages || 'all';
+                if (activeChatId) {
+                    const activeChat = chats.find(c => c.id === activeChatId);
+                    if (activeChat && isUserInChat(activeChat)) {
+                        renderMessages(activeChat);
+                        const latest = allMessages.filter(m => m.chatId === activeChatId).slice(-1)[0];
+                        if (latest && latest.senderId !== currentUser.uid && (latest.timestamp || 0) > (readState[activeChatId] || 0)) {
+                            markChatAsRead(activeChatId);
+                        }
+                    }
+                }
+            }, (err) => console.error('Messages listener error:', err)));
 
-            const footer = document.getElementById('chatFooter');
-            const notice = document.getElementById('adminOnlyNotice');
+            // 3. Real-time Users Directory Listener
+            unsubscribers.push(onSnapshot(publicCol('iedc_users'), (snap) => {
+                allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderUsersDirectory();
+                renderGroupMemberPicker();
+                renderChatList();
+            }, (err) => console.error('Users listener error:', err)));
 
-            if (!isMember) {
-                footer.classList.add('hidden');
-                notice.innerHTML = `<button onclick="joinCurrentGroup()" class="bg-blue-500 text-white px-6 py-2 rounded-full text-xs font-bold shadow-lg">Join Group to Chat</button>`;
-                notice.classList.remove('hidden');
-            } else if (sendRule === 'admins' && !isAdmin) {
-                footer.classList.add('hidden');
-                notice.innerHTML = `<span class="text-white/50 text-xs font-medium tracking-wide"><i class="fas fa-lock mr-2 text-white/30"></i> Only admins can send messages.</span>`;
-                notice.classList.remove('hidden');
-            } else {
-                footer.classList.remove('hidden');
-                notice.classList.add('hidden');
+            // 4. Real-time Campus Updates Listener
+            unsubscribers.push(onSnapshot(publicCol('iedc_updates'), (snap) => {
+                liveUpdates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                liveUpdates.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                renderUpdates();
+            }, (err) => console.error('Updates listener error:', err)));
+
+            // 5. Private Read State Listener
+            unsubscribers.push(onSnapshot(privateReadDoc(uid), (snap) => {
+                readState = snap.exists() ? snap.data() : {};
+                renderChatList();
+                updateUnreadTotal();
+            }, (err) => console.error('Read state listener error:', err)));
+        }
+
+        function isUserInChat(chat) {
+            if (!chat || !currentUser) return false;
+            return Array.isArray(chat.participants) && chat.participants.includes(currentUser.uid);
+        }
+
+        /* =========================================================================
+           AVATARS & HELPERS
+           ========================================================================= */
+        function getAvatarHTML(type, size = 'md', online = false) {
+            const dim = size === 'lg' ? 'w-16 h-16' : (size === 'sm' ? 'w-10 h-10' : 'w-[52px] h-[52px]');
+            const dot = online ? `<span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#0a0f22]"></span>` : '';
+
+            const avatars = {
+                'mets-iedc': `
+                    <div class="relative ${dim} rounded-full p-[2px] bg-gradient-to-tr from-sky-400 via-blue-500 to-indigo-500 shrink-0 shadow-[0_0_12px_rgba(56,189,248,0.35)]">
+                        <div class="w-full h-full rounded-full bg-[#090f24] flex flex-col items-center justify-center leading-none">
+                            <span class="text-[7px] font-bold tracking-wider text-white/90">MET'S</span>
+                            <span class="text-[11px] font-black text-white flex items-center"><span class="w-[2px] h-[9px] bg-sky-400 mr-[1.5px]"></span>IEDC</span>
+                        </div>
+                        ${dot}
+                    </div>`,
+                'execom': `
+                    <div class="relative ${dim} rounded-full bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-600 flex items-center justify-center text-white shrink-0 shadow-inner">
+                        <i class="fas fa-users text-lg"></i>${dot}
+                    </div>`,
+                'ignitra': `
+                    <div class="relative ${dim} rounded-full bg-[#060914] border border-orange-500/40 flex flex-col items-center justify-center shrink-0 overflow-hidden">
+                        <i class="fas fa-fire text-orange-400 text-sm mb-0.5"></i>
+                        <span class="text-[6.5px] font-extrabold tracking-tight text-white leading-none">IGNITRA</span>
+                        <span class="text-[6.5px] font-bold text-orange-300 leading-none">26</span>
+                    </div>`,
+                'ideaora': `
+                    <div class="relative ${dim} rounded-full bg-gradient-to-b from-[#1a254d] to-[#0c1229] border border-yellow-400/25 flex items-center justify-center shrink-0">
+                        <i class="fas fa-lightbulb text-yellow-300 text-xl drop-shadow-[0_0_8px_rgba(253,224,71,0.6)]"></i>
+                    </div>`,
+                'spark360': `
+                    <div class="relative ${dim} rounded-full bg-gradient-to-b from-[#131d42] to-[#080d21] border border-sky-400/30 flex flex-col items-center justify-center shrink-0">
+                        <i class="fas fa-star text-sky-400 text-xs mb-0.5 drop-shadow-[0_0_6px_rgba(56,189,248,0.8)]"></i>
+                        <span class="text-[6.5px] font-extrabold tracking-wide text-white leading-none">SPARK</span>
+                        <span class="text-[6px] text-sky-300 leading-none">360</span>
+                    </div>`,
+                'techteam': `
+                    <div class="relative ${dim} rounded-full bg-gradient-to-br from-blue-500/80 to-indigo-800 border border-blue-300/30 flex items-center justify-center shrink-0">
+                        <i class="fas fa-laptop-code text-sky-100 text-lg"></i>
+                    </div>`,
+                'members': `
+                    <div class="relative ${dim} rounded-full bg-gradient-to-br from-[#2a3663] to-[#141b38] border border-white/15 flex items-center justify-center text-slate-200 shrink-0">
+                        <i class="fas fa-users text-lg"></i>
+                    </div>`,
+                'detective': `
+                    <div class="relative ${dim} rounded-full bg-gradient-to-b from-[#1f2438] to-[#0d101c] border border-amber-500/30 flex items-center justify-center shrink-0">
+                        <i class="fas fa-user-secret text-amber-300 text-xl"></i>
+                    </div>`,
+                'general': `
+                    <div class="relative ${dim} rounded-full bg-gradient-to-br from-[#232f5c] to-[#111834] border border-white/15 flex items-center justify-center text-blue-200 shrink-0">
+                        <i class="fas fa-bullhorn text-lg -rotate-12"></i>
+                    </div>`
+            };
+
+            const initials = (type || 'IC').slice(0, 2).toUpperCase();
+            return avatars[type] || `
+                <div class="relative ${dim} rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+                    ${escapeHtml(initials)} ${dot}
+                </div>`;
+        }
+
+        function formatTime(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            const now = new Date();
+            if (d.toDateString() === now.toDateString()) {
+                return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
             }
-
-            if(document.getElementById('groupInfoPanel').classList.contains('open')) renderGroupInfoPanel();
+            return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
         }
 
-        window.joinCurrentGroup = async function() {
-            if(!activeGroupId || !currentUser) return;
-            await updateDoc(doc(db, "group_chats", activeGroupId), { members: arrayUnion(currentUser.uid) });
-            await addDoc(collection(db, "group_chats", activeGroupId, "messages"), { text: `${currentUserName} joined the group.`, type: "system", timestamp: serverTimestamp() });
-        };
-
-        window.toggleGroupInfo = function() {
-            const panel = document.getElementById('groupInfoPanel');
-            panel.classList.toggle('open');
-            if(panel.classList.contains('open')) renderGroupInfoPanel();
-        };
-
-        function renderGroupInfoPanel() {
-            if(!activeGroupData) return;
-            const isAdmin = (activeGroupData.admins || []).includes(currentUser.uid);
-            const editRule = (activeGroupData.settings || {}).editInfo || 'all';
-            const canEdit = isAdmin || editRule === 'all';
-
-            document.getElementById('infoGroupIcon').src = activeGroupData.iconUrl;
-            document.getElementById('infoGroupName').textContent = activeGroupData.name;
-            document.getElementById('infoGroupMembersCount').textContent = `${(activeGroupData.members || []).length} members`;
-            document.getElementById('infoGroupDesc').textContent = activeGroupData.description || "No description provided.";
-
-            document.getElementById('editIconOverlay').style.display = canEdit ? 'flex' : 'none';
-            document.getElementById('editDescBtn').style.display = canEdit ? 'block' : 'none';
-
-            const adminSec = document.getElementById('adminSettingsSection');
-            if(isAdmin) {
-                adminSec.classList.remove('hidden');
-                document.getElementById('settingEditInfo').value = activeGroupData.settings.editInfo || 'all';
-                document.getElementById('settingSendMsg').value = activeGroupData.settings.sendMessages || 'all';
-            } else { adminSec.classList.add('hidden'); }
-
-            const memList = document.getElementById('infoMembersList');
-            memList.innerHTML = '';
-            (activeGroupData.members || []).forEach(uid => {
-                const isMe = uid === currentUser.uid;
-                const isMemAdmin = (activeGroupData.admins || []).includes(uid);
-                const mName = isMe ? "You" : `User (${uid.substring(0,4)})`;
-                const mAvatar = isMe ? currentUserAvatar : `https://ui-avatars.com/api/?name=${mName}&background=3b82f6&color=fff`;
-                memList.innerHTML += `
-                    <div class="flex items-center justify-between group">
-                        <div class="flex items-center gap-3"><img src="${mAvatar}" class="w-10 h-10 rounded-full border border-white/10"><p class="text-white text-sm font-medium">${mName}</p></div>
-                        ${isMemAdmin ? `<span class="bg-blue-500/20 text-blue-400 text-[9px] font-bold px-2 py-0.5 rounded">Admin</span>` : ''}
-                    </div>`;
-            });
-        }
-
-        window.updateGroupSetting = async function(key, val) {
-            if(!activeGroupId || !(activeGroupData.admins || []).includes(currentUser.uid)) return;
-            try {
-                await updateDoc(doc(db, "group_chats", activeGroupId), { [`settings.${key}`]: val });
-                const msg = key === 'sendMessages' ? (val === 'admins' ? "changed settings to allow only admins to send messages." : "changed settings to allow all members to send messages.") : (val === 'admins' ? "changed settings to allow only admins to edit group info." : "changed settings to allow all members to edit group info.");
-                await addDoc(collection(db, "group_chats", activeGroupId, "messages"), { text: `${currentUserName} ${msg}`, type: "system", timestamp: serverTimestamp() });
-            } catch(e) { console.error(e); }
-        };
-
-        window.promptEditDesc = async function() {
-            const newDesc = prompt("Enter new description:", activeGroupData.description);
-            if(newDesc !== null && newDesc !== activeGroupData.description) await updateDoc(doc(db, "group_chats", activeGroupId), { description: newDesc });
-        };
-
-        window.promptEditIcon = async function() {
-            const newIcon = prompt("Enter new image URL:", activeGroupData.iconUrl);
-            if(newIcon && newIcon !== activeGroupData.iconUrl) await updateDoc(doc(db, "group_chats", activeGroupId), { iconUrl: newIcon });
-        };
-
-        window.generateInviteLink = function() {
-            if(!activeGroupId) return;
-            const link = `${window.location.origin}${window.location.pathname}?join=${activeGroupId}`;
-            navigator.clipboard.writeText(link).then(() => alert("Invite link copied:\n" + link));
-        };
-
-        async function handleJoinLink(groupId) {
-            try {
-                const gDoc = await getDoc(doc(db, "group_chats", groupId));
-                if(gDoc.exists() && !(gDoc.data().members || []).includes(currentUser.uid)) {
-                    await updateDoc(doc(db, "group_chats", groupId), { members: arrayUnion(currentUser.uid) });
-                    await addDoc(collection(db, "group_chats", groupId, "messages"), { text: `${currentUserName} joined via link.`, type: "system", timestamp: serverTimestamp() });
-                }
-                setTimeout(() => window.openGroup(groupId), 1000);
-            } catch(e) {}
-        }
-
-        window.deleteMessage = async function(messageId) {
-            if(!activeGroupId || !currentUser) return;
-            if(confirm("Delete this message?")) {
-                try { await deleteDoc(doc(db, "group_chats", activeGroupId, "messages", messageId)); } 
-                catch(error) { alert("Failed to delete."); }
+        function getChatDisplayInfo(chat) {
+            if (chat.type === 'direct' && Array.isArray(chat.participants) && currentUser) {
+                const otherUid = chat.participants.find(p => p !== currentUser.uid) || currentUser.uid;
+                const otherUser = allUsers.find(u => u.uid === otherUid);
+                const name = otherUser ? otherUser.displayName : (chat.name || 'Direct Chat');
+                return {
+                    name,
+                    avatar: name,
+                    online: Boolean(otherUser?.online),
+                    subtitle: otherUser ? (otherUser.email || otherUser.role || 'Direct Message') : 'Direct Message'
+                };
             }
-        };
+            const memberCount = Array.isArray(chat.participants) ? chat.participants.length : 0;
+            return {
+                name: chat.name || 'Untitled Group',
+                avatar: chat.avatar || chat.name || 'GP',
+                online: false,
+                subtitle: `${memberCount} ${memberCount === 1 ? 'member' : 'members'}`
+            };
+        }
 
-        window.toggleInChatSearch = function() {
-            const box = document.getElementById('inChatSearchBox');
-            box.classList.toggle('hidden');
-            if(!box.classList.contains('hidden')) document.getElementById('messageSearchInput').focus();
-            else { document.getElementById('messageSearchInput').value = ''; renderMessages(currentMessages); }
-        };
+        function getUnreadCountForChat(chatId) {
+            if (!currentUser) return 0;
+            if (chatId === activeChatId) return 0;
+            const lastRead = readState[chatId] || 0;
+            return allMessages.filter(m =>
+                m.chatId === chatId &&
+                m.senderId !== currentUser.uid &&
+                (m.timestamp || 0) > lastRead
+            ).length;
+        }
 
-        document.getElementById('messageSearchInput').addEventListener('input', (e) => renderMessages(currentMessages, e.target.value));
+        /* =========================================================================
+           CHAT LIST RENDERING & FILTERING (MEMBERSHIP-ONLY, NO INBUILT CHATS)
+           ========================================================================= */
+        function renderChatList() {
+            const container = document.getElementById('chatListContainer');
+            if (!container) return;
+            const query = (document.getElementById('chatSearchInput')?.value || '').trim().toLowerCase();
 
-        function renderMessages(messages, filterText = "") {
-            const container = document.getElementById('messages-container');
-            Array.from(container.children).forEach(c => { if(c.id !== 'loadingMessages') c.remove(); });
-            let lastSenderId = null;
+            // Strictly show only chats/groups the logged-in user belongs to
+            let visible = chats.filter(c => {
+                if (!isUserInChat(c)) return false;
 
-            messages.forEach(msg => {
-                if (filterText && msg.type !== 'system' && msg.text && !msg.text.toLowerCase().includes(filterText.toLowerCase())) return;
+                const unread = getUnreadCountForChat(c.id);
+                if (currentFilter === 'groups' && c.type !== 'group') return false;
+                if (currentFilter === 'direct' && c.type !== 'direct') return false;
+                if (currentFilter === 'unread' && unread === 0) return false;
 
-                if(msg.type === 'system') {
-                    container.innerHTML += `<div class="text-center my-4 w-full"><span class="bg-black/30 backdrop-blur-md text-white/50 text-[10px] uppercase font-semibold px-4 py-1.5 rounded-full border border-white/5">${msg.text}</span></div>`;
-                    lastSenderId = null; return;
+                if (query) {
+                    const info = getChatDisplayInfo(c);
+                    const lastTxt = (c.lastMessage || '').toLowerCase();
+                    return info.name.toLowerCase().includes(query) || lastTxt.includes(query);
                 }
+                return true;
+            });
 
-                const isMe = currentUser && msg.senderId === currentUser.uid;
-                const isSameAsLast = lastSenderId === msg.senderId;
-                lastSenderId = msg.senderId;
-                
-                let timeString = '';
-                if (msg.timestamp) timeString = (msg.timestamp.toDate ? msg.timestamp.toDate() : new Date(msg.timestamp)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            visible.sort((a, b) => {
+                if (Boolean(b.pinned) !== Boolean(a.pinned)) return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+                return (b.lastTimestamp || 0) - (a.lastTimestamp || 0);
+            });
 
-                const alignClass = isMe ? "justify-end" : "justify-start";
-                const bubbleColor = isMe ? "bubble-out" : "bubble-in";
-                const textColor = isMe ? "text-blue-50" : "text-white/90";
-                const avatarHtml = (!isMe && !isSameAsLast) ? `<img src="${msg.senderAvatar}" class="w-8 h-8 rounded-full border border-white/10 shrink-0 mt-auto">` : (!isMe ? `<div class="w-8 shrink-0"></div>` : '');
-                const nameHtml = (!isMe && !isSameAsLast) ? `<div class="text-[11px] font-bold text-white/60 mb-1 ml-1">${msg.senderName}</div>` : '';
-                
-                let readReceiptHtml = '';
-                if (isMe) {
-                    const totalMembers = activeGroupData ? (activeGroupData.members || []).length : 1;
-                    const seenCount = (msg.seenBy || []).length;
-                    if (seenCount > 0) {
-                        if (seenCount >= (totalMembers - 1) && totalMembers > 1) readReceiptHtml = `<i class="fas fa-check-double text-blue-400 text-[10px] ml-1"></i>`;
-                        else readReceiptHtml = `<i class="fas fa-check-double text-white/40 text-[10px] ml-1"></i>`;
-                    } else readReceiptHtml = `<i class="fas fa-check text-white/40 text-[10px] ml-1"></i>`;
-                }
-                
-                let deleteHtml = '';
-                const isAdmin = activeGroupData && (activeGroupData.admins || []).includes(currentUser.uid);
-                if (isMe || isAdmin) deleteHtml = `<button onclick="deleteMessage('${msg.id}')" class="hidden group-hover:flex items-center justify-center w-6 h-6 rounded-full bg-black/40 hover:bg-red-500/80 text-white/60 hover:text-white absolute ${isMe ? '-left-8' : '-right-8'} top-1/2 -translate-y-1/2"><i class="fas fa-trash text-[10px]"></i></button>`;
-
-                container.innerHTML += `
-                    <div class="flex w-full ${alignClass} gap-2 ${isSameAsLast ? "mt-1" : "mt-4"} px-2 md:px-6 group relative">
-                        ${avatarHtml}
-                        <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[85%] md:max-w-[70%] relative">
-                            ${nameHtml}
-                            <div class="${bubbleColor} px-4 py-2.5 shadow-lg flex flex-col min-w-[80px] relative">
-                                <span class="text-[14px] leading-relaxed ${textColor} break-words pr-2">${msg.text}</span>
-                                <div class="flex items-center justify-end mt-1 gap-1"><span class="text-[9px] text-white/40">${timeString}</span>${readReceiptHtml}</div>
-                            </div>
-                            ${deleteHtml}
+            if (visible.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-14 text-center px-6">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-500/20 to-indigo-500/20 border border-blue-400/20 flex items-center justify-center text-blue-400 mb-4">
+                            <i class="fas fa-comments text-2xl"></i>
+                        </div>
+                        <p class="text-sm font-bold text-white">No conversations yet</p>
+                        <p class="text-xs text-slate-400 mt-1.5 max-w-[260px] leading-relaxed">
+                            Create a new group, start a direct chat with someone's email, or wait to be added to a group.
+                        </p>
+                        <div class="flex items-center gap-2.5 mt-5">
+                            <button onclick="openNewChatModal('group')" class="px-4 py-2 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white text-xs font-semibold shadow-lg shadow-blue-600/30 hover:brightness-110 transition">
+                                <i class="fas fa-users mr-1.5"></i> New Group
+                            </button>
+                            <button onclick="openNewChatModal('direct')" class="px-4 py-2 rounded-full glass-pill text-slate-200 text-xs font-semibold">
+                                <i class="fas fa-user-plus mr-1.5"></i> New Chat
+                            </button>
                         </div>
                     </div>`;
-            });
-            const c = document.getElementById('messages-container');
-            c.scrollTop = c.scrollHeight;
-            document.getElementById('loadingMessages').style.display = 'none';
+                return;
+            }
+
+            container.innerHTML = visible.map(chat => {
+                const info = getChatDisplayInfo(chat);
+                const chatMsgs = allMessages.filter(m => m.chatId === chat.id);
+                const lastMsg = chatMsgs[chatMsgs.length - 1];
+                const unread = getUnreadCountForChat(chat.id);
+                const isActive = chat.id === activeChatId;
+
+                let previewText = chat.lastMessage || 'No messages yet';
+                let isOut = false;
+                if (lastMsg) {
+                    isOut = currentUser && lastMsg.senderId === currentUser.uid;
+                    const body = lastMsg.text || (lastMsg.image ? '📷 Photo' : (lastMsg.audio ? '🎤 Voice message' : ''));
+                    if (isOut) {
+                        previewText = `You: ${body}`;
+                    } else if (chat.type === 'group' && lastMsg.senderName !== info.name && lastMsg.senderName !== 'General') {
+                        previewText = `${lastMsg.senderName}: ${body}`;
+                    } else {
+                        previewText = body;
+                    }
+                }
+
+                const verifiedIcon = chat.verified ? `<i class="fas fa-check-circle text-[#38bdf8] text-[13px] ml-1.5"></i>` : '';
+                let statusBadge = '';
+                if (unread > 0) {
+                    statusBadge = `<span class="min-w-[22px] h-[22px] px-1.5 rounded-full bg-gradient-to-tr from-blue-500 to-sky-400 text-white text-[11px] font-bold flex items-center justify-center shadow-[0_0_12px_rgba(59,130,246,0.65)]">${unread}</span>`;
+                } else if (chat.pinned) {
+                    statusBadge = `<i class="fas fa-thumbtack text-slate-400 text-xs rotate-45"></i>`;
+                } else if (isOut) {
+                    statusBadge = `<i class="fas fa-check-double text-[#38bdf8] text-xs"></i>`;
+                }
+
+                return `
+                    <div onclick="openChat('${escapeAttr(chat.id)}')" class="chat-row ${isActive ? 'active-chat' : ''} px-3.5 py-3 flex items-center gap-3.5 cursor-pointer rounded-2xl">
+                        ${getAvatarHTML(info.avatar, 'md', info.online)}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-[15px] font-semibold text-white truncate flex items-center">
+                                    <span class="truncate">${escapeHtml(info.name)}</span>
+                                    ${verifiedIcon}
+                                </h3>
+                                <span class="text-[11px] ${unread > 0 ? 'text-blue-400 font-semibold' : 'text-slate-400'} shrink-0">${formatTime(lastMsg?.timestamp || chat.lastTimestamp)}</span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 mt-1">
+                                <p class="text-[13px] ${unread > 0 ? 'text-slate-200 font-medium' : 'text-slate-400'} truncate">
+                                    ${escapeHtml(previewText)}
+                                </p>
+                                <div class="shrink-0 flex items-center">${statusBadge}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
-        document.getElementById('chatForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const input = document.getElementById('messageInput');
-            const text = input.value.trim();
-            if (!text || !currentUser || !activeGroupId) return;
-            input.value = ''; document.getElementById('sendBtn').disabled = true;
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                btn.classList.remove('pill-active');
+                btn.classList.add('glass-pill', 'text-slate-300');
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.classList.add('pill-active');
+                activeBtn.classList.remove('glass-pill', 'text-slate-300');
+            }
+            renderChatList();
+        }
+
+        function updateUnreadTotal() {
+            const unreadChatsCount = chats.filter(c => isUserInChat(c) && getUnreadCountForChat(c.id) > 0).length;
+            const badge = document.getElementById('unreadTotalBadge');
+            if (badge) {
+                badge.textContent = unreadChatsCount;
+                badge.classList.toggle('hidden', unreadChatsCount === 0);
+            }
+        }
+
+        async function markChatAsRead(chatId) {
+            if (!currentUser || !chatId) return;
+            readState[chatId] = Date.now();
             try {
-                await addDoc(collection(db, "group_chats", activeGroupId, "messages"), {
-                    text: text, type: "text", senderId: currentUser.uid, senderName: currentUserName, senderAvatar: currentUserAvatar, timestamp: serverTimestamp(), seenBy: []
+                await setDoc(privateReadDoc(currentUser.uid), readState, { merge: true });
+            } catch (err) {
+                console.error('Mark read error:', err);
+            }
+        }
+
+        async function markAllRead() {
+            if (!currentUser) return;
+            const now = Date.now();
+            chats.forEach(c => { readState[c.id] = now; });
+            try {
+                await setDoc(privateReadDoc(currentUser.uid), readState, { merge: true });
+                updateUnreadTotal();
+                renderChatList();
+                showToast('All chats marked as read');
+            } catch (err) {
+                console.error('Mark all read error:', err);
+            }
+        }
+
+        /* =========================================================================
+           ACTIVE CHAT ROOM & REAL-TIME MESSAGES
+           ========================================================================= */
+        function updateActiveChatHeader() {
+            const chat = chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const info = getChatDisplayInfo(chat);
+            document.getElementById('activeChatAvatar').innerHTML = getAvatarHTML(info.avatar, 'sm', info.online);
+            document.getElementById('activeChatName').textContent = info.name;
+            document.getElementById('activeChatStatus').textContent = info.subtitle;
+            document.getElementById('activeChatVerified').classList.toggle('hidden', !chat.verified);
+        }
+
+        function openChat(chatId) {
+            const chat = chats.find(c => c.id === chatId);
+            if (!chat) return;
+
+            activeChatId = chatId;
+            cancelReply();
+            markChatAsRead(chatId);
+            updateUnreadTotal();
+            renderChatList();
+
+            const leftPane = document.getElementById('leftPane');
+            const rightPane = document.getElementById('rightPane');
+            if (window.innerWidth < 768) {
+                leftPane.classList.add('hidden');
+                rightPane.classList.remove('hidden');
+                rightPane.classList.add('flex');
+            }
+
+            document.getElementById('emptyChatState').classList.add('hidden');
+            document.getElementById('activeChatRoom').classList.remove('hidden');
+
+            updateActiveChatHeader();
+            renderMessages(chat);
+            document.getElementById('messageInput').focus();
+        }
+
+        function closeChatRoom() {
+            const leftPane = document.getElementById('leftPane');
+            const rightPane = document.getElementById('rightPane');
+            leftPane.classList.remove('hidden');
+            if (window.innerWidth < 768) {
+                rightPane.classList.add('hidden');
+                rightPane.classList.remove('flex');
+            }
+            activeChatId = null;
+            renderChatList();
+        }
+
+        function renderMessages(chat) {
+            const feed = document.getElementById('messagesFeed');
+            const chatMsgs = allMessages.filter(m => m.chatId === chat.id);
+
+            feed.innerHTML = `
+                <div class="self-center my-2 px-3.5 py-1 rounded-full bg-white/[0.06] border border-white/10 text-[10px] text-slate-400 font-medium">
+                    Live Channel &bull; Real-time Cloud Sync
+                </div>
+            ` + chatMsgs.map(msg => {
+                const isOut = currentUser && msg.senderId === currentUser.uid;
+                const senderLabel = (!isOut && chat.type === 'group')
+                    ? `<p class="text-[11px] font-bold text-sky-400 mb-0.5">${escapeHtml(msg.senderName || 'Member')}</p>`
+                    : '';
+
+                const replyBlock = msg.replyTo
+                    ? `<div class="mb-1.5 px-2.5 py-1.5 rounded-lg bg-black/25 border-l-2 border-sky-400 text-[11px]">
+                           <p class="font-bold text-sky-300">${escapeHtml(msg.replyTo.sender)}</p>
+                           <p class="text-slate-300 truncate">${escapeHtml(msg.replyTo.text)}</p>
+                       </div>`
+                    : '';
+
+                const mediaBlock = msg.image
+                    ? `<img src="${msg.image}" alt="Attachment" class="rounded-xl max-h-56 w-auto mb-1.5 border border-white/10">`
+                    : '';
+
+                const audioBlock = msg.audio
+                    ? `<div class="flex items-center gap-2.5 py-1 min-w-[170px]">
+                           <button onclick="playVoiceNote(this)" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs shrink-0">
+                               <i class="fas fa-play"></i>
+                           </button>
+                           <div class="flex-1 flex items-center gap-0.5 h-5">
+                               <span class="w-1 h-2 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-4 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-3 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-5 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-2 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-4 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-3 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-4 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-2 rounded-full bg-white/70"></span>
+                               <span class="w-1 h-3 rounded-full bg-white/70"></span>
+                           </div>
+                           <span class="text-[10px] text-white/80">0:04</span>
+                       </div>`
+                    : '';
+
+                const reactionBadge = msg.reaction
+                    ? `<span class="absolute -bottom-2.5 ${isOut ? 'left-2' : 'right-2'} px-1.5 py-0.5 rounded-full bg-[#152046] border border-white/15 text-xs shadow">${msg.reaction}</span>`
+                    : '';
+
+                return `
+                    <div class="group flex flex-col ${isOut ? 'items-end' : 'items-start'}">
+                        <div class="relative max-w-[82%] sm:max-w-[70%] px-3.5 py-2.5 ${isOut ? 'bubble-out text-white' : 'bubble-in text-slate-100'}">
+                            ${senderLabel}
+                            ${replyBlock}
+                            ${mediaBlock}
+                            ${audioBlock}
+                            ${msg.text ? `<p class="text-[13.5px] leading-relaxed break-words select-text">${escapeHtml(msg.text)}</p>` : ''}
+                            <div class="flex items-center justify-end gap-1 mt-1">
+                                <span class="text-[10px] ${isOut ? 'text-blue-100/80' : 'text-slate-400'}">${formatTime(msg.timestamp)}</span>
+                                ${isOut ? `<i class="fas fa-check-double text-[10px] text-sky-300"></i>` : ''}
+                            </div>
+                            ${reactionBadge}
+
+                            <!-- Quick Actions -->
+                            <div class="opacity-0 group-hover:opacity-100 transition-opacity absolute top-1 ${isOut ? '-left-16' : '-right-16'} flex items-center gap-1 bg-[#121a3a] border border-white/10 rounded-full px-1.5 py-1 shadow-lg">
+                                <button onclick="startReply('${escapeAttr(msg.id)}')" title="Reply" class="text-[11px] text-slate-300 hover:text-white px-1"><i class="fas fa-reply"></i></button>
+                                <button onclick="reactMessage('${escapeAttr(msg.id)}', '❤️')" title="Like" class="text-[11px] hover:scale-125 transition">❤️</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        /* =========================================================================
+           SENDING REAL MESSAGES, COMPRESSED IMAGES & REACTIONS
+           ========================================================================= */
+        function updateSendButtonState() {
+            const val = document.getElementById('messageInput').value.trim();
+            const icon = document.getElementById('sendOrMicIcon');
+            icon.className = val.length > 0 ? 'fas fa-paper-plane text-sm' : 'fas fa-microphone text-sm';
+        }
+
+        function handleSendOrMic() {
+            const input = document.getElementById('messageInput');
+            if (input.value.trim().length > 0) {
+                sendMessage();
+            } else {
+                sendVoiceNote();
+            }
+        }
+
+        async function sendMessage(customPayload = null) {
+            if (!currentUser || !activeChatId) return;
+            const input = document.getElementById('messageInput');
+            const text = customPayload ? (customPayload.text || '') : input.value.trim();
+            if (!text && !customPayload?.image && !customPayload?.audio) return;
+
+            const now = Date.now();
+            const payload = {
+                chatId: activeChatId,
+                senderId: currentUser.uid,
+                senderName: currentProfile.displayName || 'Student',
+                text,
+                image: customPayload?.image || null,
+                audio: Boolean(customPayload?.audio),
+                replyTo: replyingTo ? { ...replyingTo } : null,
+                reaction: null,
+                timestamp: now
+            };
+
+            input.value = '';
+            cancelReply();
+            updateSendButtonState();
+
+            try {
+                await addDoc(publicCol('iedc_messages'), payload);
+                await updateDoc(publicDoc('iedc_chats', activeChatId), {
+                    lastMessage: text || (payload.image ? '📷 Photo' : '🎤 Voice message'),
+                    lastSender: payload.senderName,
+                    lastTimestamp: now
                 });
-            } catch(error) {} finally { document.getElementById('sendBtn').disabled = false; input.focus(); }
+                await markChatAsRead(activeChatId);
+            } catch (err) {
+                console.error('Send message error:', err);
+                showToast('Failed to send message');
+            }
+        }
+
+        function sendVoiceNote() {
+            showToast('Voice note sent');
+            sendMessage({ audio: true, text: '' });
+        }
+
+        function playVoiceNote(btn) {
+            const icon = btn.querySelector('i');
+            if (icon.classList.contains('fa-play')) {
+                icon.className = 'fas fa-pause';
+                setTimeout(() => { icon.className = 'fas fa-play'; }, 2500);
+            } else {
+                icon.className = 'fas fa-play';
+            }
+        }
+
+        // Compress attached image to fit safely under Firestore document size limits
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 640;
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const scale = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * scale);
+                        h = Math.round(h * scale);
+                    }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const compressed = canvas.toDataURL('image/jpeg', 0.65);
+                    sendMessage({ image: compressed, text: file.name });
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function startReply(msgId) {
+            const msg = allMessages.find(m => m.id === msgId);
+            if (!msg) return;
+            replyingTo = {
+                sender: msg.senderName || 'Member',
+                text: msg.text || (msg.audio ? '🎤 Voice message' : '📷 Photo')
+            };
+            document.getElementById('replyPreviewSender').textContent = replyingTo.sender;
+            document.getElementById('replyPreviewText').textContent = replyingTo.text;
+            document.getElementById('replyPreviewBar').classList.remove('hidden');
+            document.getElementById('messageInput').focus();
+        }
+
+        function cancelReply() {
+            replyingTo = null;
+            document.getElementById('replyPreviewBar').classList.add('hidden');
+        }
+
+        async function reactMessage(msgId, emoji) {
+            if (!currentUser) return;
+            const msg = allMessages.find(m => m.id === msgId);
+            if (!msg) return;
+            const nextReaction = msg.reaction === emoji ? null : emoji;
+            try {
+                await updateDoc(publicDoc('iedc_messages', msgId), { reaction: nextReaction });
+            } catch (err) {
+                console.error('Reaction error:', err);
+            }
+        }
+
+        function renderEmojiTray() {
+            const tray = document.getElementById('emojiTray');
+            tray.innerHTML = quickEmojis.map(e =>
+                `<button onclick="insertEmoji('${e}')" class="text-xl hover:scale-125 transition p-1">${e}</button>`
+            ).join('');
+        }
+
+        function toggleEmojiTray() {
+            document.getElementById('emojiTray').classList.toggle('hidden');
+        }
+
+        function insertEmoji(emoji) {
+            const input = document.getElementById('messageInput');
+            input.value += emoji;
+            updateSendButtonState();
+            input.focus();
+        }
+
+        /* =========================================================================
+           PROFILE, COMMUNITIES & LIVE CAMPUS UPDATES
+           ========================================================================= */
+        function updateProfileUI() {
+            const name = currentProfile.displayName || 'New User';
+            const email = currentProfile.email || '';
+            const role = currentProfile.role || "MET'S IEDC Member";
+            const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'ME';
+
+            document.getElementById('profileInitials').textContent = initials;
+            document.getElementById('myStatusAvatar').textContent = initials;
+            document.getElementById('profileDisplayNameHeading').innerHTML = `${escapeHtml(name)} <i class="fas fa-check-circle text-blue-400 text-sm"></i>`;
+            document.getElementById('profileRoleHeading').textContent = email ? `${email} • ${role}` : role;
+            document.getElementById('profileNameInput').value = currentProfile.displayName || '';
+            document.getElementById('profileEmailInput').value = email;
+            document.getElementById('profileRoleInput').value = role;
+            if (currentUser) {
+                document.getElementById('fullUserIdDisplay').textContent = currentUser.uid;
+            }
+        }
+
+        async function saveProfile() {
+            if (!currentUser) return;
+            const name = document.getElementById('profileNameInput').value.trim();
+            const email = document.getElementById('profileEmailInput').value.trim().toLowerCase();
+            const role = document.getElementById('profileRoleInput').value.trim();
+            if (!name) return showToast('Display name cannot be empty');
+            if (email && !email.includes('@')) return showToast('Enter a valid email address');
+
+            currentProfile = {
+                ...currentProfile,
+                uid: currentUser.uid,
+                displayName: name,
+                email,
+                role: role || "MET'S IEDC Member",
+                setupComplete: true,
+                online: true,
+                lastSeen: Date.now()
+            };
+
+            try {
+                await setDoc(publicDoc('iedc_users', currentUser.uid), currentProfile, { merge: true });
+                updateProfileUI();
+                showToast('Profile saved live!');
+            } catch (err) {
+                console.error('Save profile error:', err);
+                showToast('Could not save profile');
+            }
+        }
+
+        function copyUserId() {
+            if (!currentUser) return;
+            const temp = document.createElement('textarea');
+            temp.value = currentUser.uid;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Connect ID copied to clipboard');
+        }
+
+        function switchBottomTab(tabName) {
+            ['chats', 'communities', 'updates', 'profile'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+                document.getElementById(`nav-${t}`).classList.toggle('active', t === tabName);
+            });
+        }
+
+        function renderCommunities() {
+            const list = document.getElementById('communitiesList');
+            if (!list) return;
+            const myGroups = chats.filter(c => c.type === 'group' && isUserInChat(c));
+
+            if (myGroups.length === 0) {
+                list.innerHTML = `
+                    <div class="p-6 rounded-2xl glass-pill text-center">
+                        <p class="text-xs font-semibold text-slate-300">You haven't joined any groups yet</p>
+                        <p class="text-[11px] text-slate-500 mt-1">Create your own group or ask a teammate to add you.</p>
+                        <button onclick="openNewChatModal('group')" class="mt-3 px-4 py-2 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-semibold hover:bg-blue-500/30 transition">
+                            + Create Group
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            list.innerHTML = myGroups.map(g => {
+                const count = Array.isArray(g.participants) ? g.participants.length : 1;
+                return `
+                    <div onclick="switchBottomTab('chats'); openChat('${escapeAttr(g.id)}');" class="p-3.5 rounded-2xl glass-pill flex items-center gap-3.5 cursor-pointer">
+                        ${getAvatarHTML(g.avatar || g.name, 'sm')}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="text-sm font-semibold text-white truncate">${escapeHtml(g.name)}</h4>
+                                <span class="text-[10px] text-blue-400 font-semibold shrink-0">${count} ${count === 1 ? 'member' : 'members'}</span>
+                            </div>
+                            <p class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(g.description || 'Group on IEDC Connect')}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openStatusModal() {
+            document.getElementById('statusModal').classList.remove('hidden');
+            document.getElementById('statusTextInput').focus();
+        }
+
+        function closeStatusModal() {
+            document.getElementById('statusModal').classList.add('hidden');
+            document.getElementById('statusTextInput').value = '';
+        }
+
+        async function postStatusUpdate() {
+            if (!currentUser) return;
+            const text = document.getElementById('statusTextInput').value.trim();
+            if (!text) return showToast('Write something to post');
+
+            try {
+                await addDoc(publicCol('iedc_updates'), {
+                    authorName: currentProfile.displayName || 'Student',
+                    authorId: currentUser.uid,
+                    avatar: currentProfile.displayName || 'ST',
+                    text,
+                    timestamp: Date.now()
+                });
+                closeStatusModal();
+                showToast('Campus update published live!');
+            } catch (err) {
+                console.error('Post update error:', err);
+                showToast('Failed to publish update');
+            }
+        }
+
+        function renderUpdates() {
+            const feed = document.getElementById('updatesFeed');
+            if (!feed) return;
+            if (liveUpdates.length === 0) {
+                feed.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">No campus updates yet. Be the first to post!</p>`;
+                return;
+            }
+            feed.innerHTML = liveUpdates.map(u => `
+                <div class="p-3 rounded-2xl glass-pill flex items-center gap-3.5">
+                    <div class="p-[2px] rounded-full bg-gradient-to-tr from-sky-400 to-indigo-500 shrink-0">
+                        ${getAvatarHTML(u.avatar || u.authorName, 'sm')}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="text-sm font-semibold text-white truncate">${escapeHtml(u.authorName || 'Member')}</h4>
+                            <span class="text-[10px] text-slate-500 shrink-0">${formatTime(u.timestamp)}</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-0.5 break-words">${escapeHtml(u.text)}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================================
+           NEW GROUP (WITH MEMBER PICKER) & DIRECT MESSAGE DIRECTORY
+           ========================================================================= */
+        function renderGroupMemberPicker() {
+            const picker = document.getElementById('groupMemberPicker');
+            const countEl = document.getElementById('selectedMemberCount');
+            if (!picker) return;
+            const q = (document.getElementById('groupMemberSearch')?.value || '').trim().toLowerCase();
+
+            const candidates = allUsers.filter(u => {
+                if (!u.uid || (currentUser && u.uid === currentUser.uid)) return false;
+                if (!q) return true;
+                return (u.displayName || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+            });
+
+            if (countEl) countEl.textContent = `${selectedNewGroupMembers.size} selected`;
+
+            if (candidates.length === 0) {
+                picker.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-3">No other registered users found yet. You can still create the group and add members later.</p>`;
+                return;
+            }
+
+            picker.innerHTML = candidates.map(u => {
+                const isSelected = selectedNewGroupMembers.has(u.uid);
+                return `
+                    <div onclick="toggleMemberSelection('${escapeAttr(u.uid)}')" class="p-2.5 rounded-xl border ${isSelected ? 'border-blue-500 bg-blue-500/15' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07]'} flex items-center justify-between gap-2.5 cursor-pointer transition">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            ${getAvatarHTML(u.displayName || 'U', 'sm', u.online)}
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-white truncate">${escapeHtml(u.displayName || 'Member')}</p>
+                                <p class="text-[10px] text-slate-400 truncate">${escapeHtml(u.email || u.role || 'IEDC Member')}</p>
+                            </div>
+                        </div>
+                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0 ${isSelected ? 'bg-blue-500 text-white' : 'border border-white/25 text-transparent'}">
+                            <i class="fas fa-check"></i>
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleMemberSelection(uid) {
+            if (selectedNewGroupMembers.has(uid)) {
+                selectedNewGroupMembers.delete(uid);
+            } else {
+                selectedNewGroupMembers.add(uid);
+            }
+            renderGroupMemberPicker();
+        }
+
+        function renderUsersDirectory() {
+            const list = document.getElementById('liveUsersDirectory');
+            if (!list) return;
+            const q = (document.getElementById('directUserSearch')?.value || '').trim().toLowerCase();
+            const others = allUsers.filter(u => {
+                if (!u.uid || (currentUser && u.uid === currentUser.uid)) return false;
+                if (!q) return true;
+                return (u.displayName || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+            });
+
+            if (others.length === 0) {
+                list.innerHTML = `
+                    <div class="text-center py-6 px-3 rounded-2xl bg-white/[0.03] border border-white/5">
+                        <p class="text-xs text-slate-300 font-medium">No matching users online yet</p>
+                        <p class="text-[11px] text-slate-500 mt-1">Have another user sign in with their email to message them live.</p>
+                    </div>`;
+                return;
+            }
+
+            list.innerHTML = others.map(u => `
+                <div onclick="startDirectChatWithUser('${escapeAttr(u.uid)}')" class="p-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 flex items-center justify-between gap-3 cursor-pointer transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        ${getAvatarHTML(u.displayName || 'U', 'sm', u.online)}
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-white truncate">${escapeHtml(u.displayName || 'IEDC Member')}</p>
+                            <p class="text-[10px] text-slate-400 truncate">${escapeHtml(u.email || u.role || 'Member')}</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-bold text-blue-400 bg-blue-500/15 px-2.5 py-1 rounded-full shrink-0">Message</span>
+                </div>
+            `).join('');
+        }
+
+        async function startDirectChatWithUser(targetUid) {
+            if (!currentUser || !targetUid) return;
+            const pair = [currentUser.uid, targetUid].sort();
+            const dmId = 'dm_' + pair.join('_');
+            const existing = chats.find(c => c.id === dmId);
+
+            if (!existing) {
+                const targetUser = allUsers.find(u => u.uid === targetUid);
+                const now = Date.now();
+                try {
+                    await setDoc(publicDoc('iedc_chats', dmId), {
+                        id: dmId,
+                        name: targetUser?.displayName || 'Direct Chat',
+                        type: 'direct',
+                        avatar: targetUser?.displayName || 'DC',
+                        verified: false,
+                        pinned: false,
+                        description: 'Direct message on IEDC Connect OS 1.0',
+                        participants: pair,
+                        lastMessage: 'Started a direct conversation',
+                        lastSender: currentProfile.displayName || 'You',
+                        lastTimestamp: now,
+                        createdAt: now
+                    });
+                } catch (err) {
+                    console.error('Create DM error:', err);
+                    showToast('Could not start direct chat');
+                    return;
+                }
+            }
+
+            closeNewChatModal();
+            switchBottomTab('chats');
+            setFilter('all');
+            setTimeout(() => openChat(dmId), 150);
+        }
+
+        function openNewChatModal(defaultType = 'group') {
+            selectedNewGroupMembers.clear();
+            document.getElementById('newChatModal').classList.remove('hidden');
+            selectNewChatType(defaultType);
+            renderGroupMemberPicker();
+            renderUsersDirectory();
+            if (defaultType === 'group') {
+                document.getElementById('newChatNameInput').focus();
+            } else {
+                document.getElementById('directUserSearch').focus();
+            }
+        }
+
+        function closeNewChatModal() {
+            selectedNewGroupMembers.clear();
+            document.getElementById('newChatModal').classList.add('hidden');
+            document.getElementById('newChatNameInput').value = '';
+            document.getElementById('newChatDescInput').value = '';
+            const gs = document.getElementById('groupMemberSearch');
+            const ds = document.getElementById('directUserSearch');
+            if (gs) gs.value = '';
+            if (ds) ds.value = '';
+        }
+
+        function selectNewChatType(type) {
+            const gBtn = document.getElementById('typeGroupBtn');
+            const dBtn = document.getElementById('typeDirectBtn');
+            const gFields = document.getElementById('newGroupFields');
+            const dFields = document.getElementById('newDirectFields');
+
+            if (type === 'group') {
+                gBtn.className = 'py-2.5 rounded-xl text-xs font-semibold border border-blue-500 bg-blue-500/20 text-blue-300';
+                dBtn.className = 'py-2.5 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-300';
+                gFields.classList.remove('hidden');
+                dFields.classList.add('hidden');
+            } else {
+                dBtn.className = 'py-2.5 rounded-xl text-xs font-semibold border border-blue-500 bg-blue-500/20 text-blue-300';
+                gBtn.className = 'py-2.5 rounded-xl text-xs font-semibold border border-white/10 bg-white/5 text-slate-300';
+                dFields.classList.remove('hidden');
+                gFields.classList.add('hidden');
+                renderUsersDirectory();
+            }
+        }
+
+        async function createNewChat() {
+            if (!currentUser) return;
+            const name = document.getElementById('newChatNameInput').value.trim();
+            const desc = document.getElementById('newChatDescInput').value.trim();
+            if (!name) return showToast('Please enter a group name');
+
+            const now = Date.now();
+            const newId = 'grp_' + now;
+            const participants = Array.from(new Set([currentUser.uid, ...selectedNewGroupMembers]));
+
+            try {
+                await setDoc(publicDoc('iedc_chats', newId), {
+                    id: newId,
+                    name,
+                    type: 'group',
+                    avatar: name,
+                    verified: false,
+                    pinned: false,
+                    description: desc || 'Created on IEDC Connect OS 1.0',
+                    participants,
+                    admins: [currentUser.uid],
+                    lastMessage: `${currentProfile.displayName || 'You'} created this group`,
+                    lastSender: currentProfile.displayName || 'You',
+                    lastTimestamp: now,
+                    createdAt: now
+                });
+
+                await addDoc(publicCol('iedc_messages'), {
+                    chatId: newId,
+                    senderId: currentUser.uid,
+                    senderName: currentProfile.displayName || 'You',
+                    text: `Created group "${name}" with ${participants.length} ${participants.length === 1 ? 'member' : 'members'}.`,
+                    timestamp: now
+                });
+
+                closeNewChatModal();
+                switchBottomTab('chats');
+                setFilter('all');
+                setTimeout(() => openChat(newId), 150);
+                showToast(`Group "${name}" created!`);
+            } catch (err) {
+                console.error('Create group error:', err);
+                showToast('Failed to create group');
+            }
+        }
+
+        /* =========================================================================
+           SEARCH, INFO MODAL, CALL OVERLAY & UTILITIES
+           ========================================================================= */
+        function toggleSearch() {
+            const bar = document.getElementById('searchBarContainer');
+            bar.classList.toggle('hidden');
+            if (!bar.classList.contains('hidden')) {
+                document.getElementById('chatSearchInput').focus();
+            } else {
+                clearSearch();
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('chatSearchInput').value = '';
+            renderChatList();
+        }
+
+        function toggleHeaderMenu() {
+            document.getElementById('headerMenu').classList.toggle('hidden');
+        }
+
+        function openChatInfoModal() {
+            const chat = chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const info = getChatDisplayInfo(chat);
+            document.getElementById('infoModalAvatar').innerHTML = getAvatarHTML(info.avatar, 'lg', info.online);
+            document.getElementById('infoModalName').textContent = info.name;
+            document.getElementById('infoModalSub').textContent = info.subtitle;
+            document.getElementById('infoModalDesc').textContent = chat.description || 'Conversation on IEDC Connect OS 1.0.';
+
+            const manageSection = document.getElementById('groupManageSection');
+            if (chat.type === 'group') {
+                manageSection.classList.remove('hidden');
+                renderGroupMembersList(chat);
+                renderAddMemberCandidates();
+            } else {
+                manageSection.classList.add('hidden');
+            }
+
+            document.getElementById('chatInfoModal').classList.remove('hidden');
+        }
+
+        function renderGroupMembersList(chat) {
+            const container = document.getElementById('groupMembersList');
+            if (!container) return;
+            const memberIds = Array.isArray(chat.participants) ? chat.participants : [];
+            const admins = Array.isArray(chat.admins) ? chat.admins : [];
+
+            container.innerHTML = memberIds.map(uid => {
+                const u = allUsers.find(user => user.uid === uid);
+                const isMe = currentUser && uid === currentUser.uid;
+                const name = u ? u.displayName : (isMe ? currentProfile.displayName : 'Member');
+                const sub = u?.email || u?.role || 'IEDC Member';
+                const isAdmin = admins.includes(uid);
+                return `
+                    <div class="p-2 rounded-xl bg-white/[0.04] border border-white/5 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            ${getAvatarHTML(name || 'M', 'sm', u?.online)}
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold text-white truncate">${escapeHtml(name)} ${isMe ? '(You)' : ''}</p>
+                                <p class="text-[10px] text-slate-400 truncate">${escapeHtml(sub)}</p>
+                            </div>
+                        </div>
+                        ${isAdmin ? `<span class="text-[9px] font-bold uppercase text-blue-300 bg-blue-500/20 px-2 py-0.5 rounded-full shrink-0">Admin</span>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAddMemberCandidates() {
+            const container = document.getElementById('addMemberCandidates');
+            if (!container || !activeChatId) return;
+            const chat = chats.find(c => c.id === activeChatId);
+            if (!chat || chat.type !== 'group') return;
+
+            const existing = new Set(chat.participants || []);
+            const q = (document.getElementById('addMemberSearch')?.value || '').trim().toLowerCase();
+            const candidates = allUsers.filter(u => {
+                if (!u.uid || existing.has(u.uid)) return false;
+                if (!q) return true;
+                return (u.displayName || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q);
+            });
+
+            if (candidates.length === 0) {
+                container.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">No other users available to add.</p>`;
+                return;
+            }
+
+            container.innerHTML = candidates.map(u => `
+                <div class="p-2 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-white truncate">${escapeHtml(u.displayName || 'Member')}</p>
+                        <p class="text-[10px] text-slate-400 truncate">${escapeHtml(u.email || u.role || 'Member')}</p>
+                    </div>
+                    <button onclick="addMemberToActiveGroup('${escapeAttr(u.uid)}')" class="px-3 py-1 rounded-full bg-blue-500/20 hover:bg-blue-500/35 border border-blue-400/30 text-blue-300 text-[10px] font-bold shrink-0 transition">
+                        + Add
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        async function addMemberToActiveGroup(targetUid) {
+            if (!currentUser || !activeChatId || !targetUid) return;
+            const chat = chats.find(c => c.id === activeChatId);
+            if (!chat || chat.type !== 'group') return;
+
+            const updatedParticipants = Array.from(new Set([...(chat.participants || []), targetUid]));
+            const targetUser = allUsers.find(u => u.uid === targetUid);
+            const now = Date.now();
+
+            try {
+                await updateDoc(publicDoc('iedc_chats', activeChatId), {
+                    participants: updatedParticipants,
+                    lastMessage: `${currentProfile.displayName || 'Someone'} added ${targetUser?.displayName || 'a member'}`,
+                    lastTimestamp: now
+                });
+                await addDoc(publicCol('iedc_messages'), {
+                    chatId: activeChatId,
+                    senderId: currentUser.uid,
+                    senderName: currentProfile.displayName || 'Member',
+                    text: `Added ${targetUser?.displayName || 'a new member'} to the group.`,
+                    timestamp: now
+                });
+                showToast(`Added ${targetUser?.displayName || 'member'} to ${chat.name}`);
+            } catch (err) {
+                console.error('Add member error:', err);
+                showToast('Could not add member');
+            }
+        }
+
+        async function leaveActiveGroup() {
+            if (!currentUser || !activeChatId) return;
+            const chat = chats.find(c => c.id === activeChatId);
+            if (!chat || chat.type !== 'group') return;
+
+            const remaining = (chat.participants || []).filter(uid => uid !== currentUser.uid);
+            try {
+                await updateDoc(publicDoc('iedc_chats', activeChatId), {
+                    participants: remaining,
+                    lastMessage: `${currentProfile.displayName || 'A member'} left the group`,
+                    lastTimestamp: Date.now()
+                });
+                document.getElementById('chatInfoModal').classList.add('hidden');
+                closeChatRoom();
+                showToast(`You left "${chat.name}"`);
+            } catch (err) {
+                console.error('Leave group error:', err);
+                showToast('Could not leave group');
+            }
+        }
+
+        function startCall(type) {
+            const chat = chats.find(c => c.id === activeChatId);
+            if (!chat) return;
+            const info = getChatDisplayInfo(chat);
+            document.getElementById('callTypeLabel').textContent = type === 'video' ? 'IEDC Connect Video Call' : 'IEDC Connect Voice Call';
+            document.getElementById('callTargetName').textContent = info.name;
+            document.getElementById('callAvatarHolder').innerHTML = getAvatarHTML(info.avatar, 'lg', info.online);
+            document.getElementById('callTimer').textContent = 'Ringing...';
+            document.getElementById('callModal').classList.remove('hidden');
+
+            callSeconds = 0;
+            clearInterval(callInterval);
+            callInterval = setInterval(() => {
+                callSeconds++;
+                const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+                const secs = String(callSeconds % 60).padStart(2, '0');
+                document.getElementById('callTimer').textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function endCall() {
+            clearInterval(callInterval);
+            document.getElementById('callModal').classList.add('hidden');
+            showToast('Call ended');
+        }
+
+        function toggleSwitch(btn) {
+            const knob = btn.querySelector('span');
+            if (btn.classList.contains('bg-blue-500')) {
+                btn.classList.remove('bg-blue-500');
+                btn.classList.add('bg-slate-600');
+                knob.classList.remove('right-0.5');
+                knob.classList.add('left-0.5');
+            } else {
+                btn.classList.add('bg-blue-500');
+                btn.classList.remove('bg-slate-600');
+                knob.classList.add('right-0.5');
+                knob.classList.remove('left-0.5');
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/['"\\]/g, '');
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('headerMenu');
+            const btn = document.getElementById('menuBtn');
+            if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
         });
 
-        // Calls Logic
-        window.initiateCall = async function(type) {
-            if (!activeGroupId || !activeGroupData) return;
-            try {
-                await setDoc(doc(db, "active_calls", activeGroupId), {
-                    groupId: activeGroupId, groupName: activeGroupData.name, callerId: currentUser.uid, callerName: currentUserName, callerAvatar: currentUserAvatar, callType: type, status: 'ringing', timestamp: serverTimestamp()
-                });
-                executeJitsiConnection(activeGroupId, activeGroupData.name, type);
-            } catch (error) {}
-        };
+        // Expose functions to global scope for inline HTML event handlers
+        Object.assign(window, {
+            completeOnboarding,
+            toggleSearch, clearSearch, toggleHeaderMenu,
+            openNewChatModal, closeNewChatModal, selectNewChatType, createNewChat,
+            toggleMemberSelection, renderGroupMemberPicker, renderUsersDirectory,
+            startDirectChatWithUser, openStatusModal, closeStatusModal, postStatusUpdate,
+            switchBottomTab, setFilter, renderChatList, markAllRead,
+            openChat, closeChatRoom, openChatInfoModal,
+            renderAddMemberCandidates, addMemberToActiveGroup, leaveActiveGroup,
+            updateSendButtonState, handleSendOrMic, sendMessage, playVoiceNote,
+            handleImageUpload, startReply, cancelReply, reactMessage,
+            toggleEmojiTray, insertEmoji,
+            saveProfile, copyUserId, startCall, endCall, toggleSwitch, showToast
+        });
 
-        function listenForGlobalIncomingCalls() {
-            callListenerUnsubscribe = onSnapshot(collection(db, "active_calls"), (snapshot) => {
-                snapshot.docChanges().forEach((change) => {
-                    const callData = change.doc.data();
-                    if ((change.type === "added" || change.type === "modified") && callData.status === 'ringing' && callData.callerId !== currentUser.uid) {
-                        const groupDoc = allGroups.find(g => g.id === callData.groupId);
-                        if (groupDoc && groupDoc.members.includes(currentUser.uid)) showIncomingCallOverlay(callData);
-                    }
-                    if (change.type === "removed" || callData.status === 'ended') hideIncomingCallOverlay();
-                });
-            });
-        }
-
-        let currentRingingCallData = null;
-        function showIncomingCallOverlay(callData) {
-            currentRingingCallData = callData;
-            document.getElementById('incomingCallerName').textContent = callData.callerName;
-            document.getElementById('incomingGroupName').textContent = `Incoming to ${callData.groupName}`;
-            document.getElementById('incomingCallerAvatar').src = callData.callerAvatar;
-            document.getElementById('incomingCallType').textContent = callData.callType === 'video' ? 'Incoming Video Call' : 'Incoming Audio Call';
-            document.getElementById('incomingAcceptIcon').className = callData.callType === 'video' ? 'fas fa-video text-white' : 'fas fa-phone text-white';
-            const overlay = document.getElementById('incomingCallOverlay');
-            overlay.classList.remove('hidden');
-            setTimeout(() => { overlay.classList.remove('opacity-0'); overlay.classList.add('opacity-100'); }, 10);
-            if (ringtone) ringtone.play().catch(()=>{});
-        }
-
-        function hideIncomingCallOverlay() {
-            const overlay = document.getElementById('incomingCallOverlay');
-            overlay.classList.remove('opacity-100');
-            overlay.classList.add('opacity-0');
-            setTimeout(() => overlay.classList.add('hidden'), 500);
-            if (ringtone) { ringtone.pause(); ringtone.currentTime = 0; }
-            currentRingingCallData = null;
-        }
-
-        window.declineCall = function() { hideIncomingCallOverlay(); };
-
-        window.answerCall = function() {
-            if (!currentRingingCallData) return;
-            hideIncomingCallOverlay();
-            updateDoc(doc(db, "active_calls", currentRingingCallData.groupId), { status: 'active' });
-            executeJitsiConnection(currentRingingCallData.groupId, currentRingingCallData.groupName, currentRingingCallData.callType);
-        };
-
-        function executeJitsiConnection(groupId, groupName, type) {
-            const overlay = document.getElementById('callOverlay');
-            const container = document.getElementById('jitsi-container');
-            document.getElementById('jitsiRoomName').textContent = groupName;
-            document.getElementById('jitsiCallType').textContent = type === 'video' ? 'Live Video Call' : 'Live Audio Call';
-            document.getElementById('activeCallHeaderIcon').className = type === 'video' ? 'fas fa-video' : 'fas fa-phone';
-
-            overlay.classList.remove('hidden');
-            setTimeout(() => { overlay.classList.remove('opacity-0'); overlay.classList.add('opacity-100'); }, 10);
-            if (jitsiApi) { jitsiApi.dispose(); jitsiApi = null; }
-            container.innerHTML = '';
-            
-            const safeRoomName = "IEDC_Connect_GroupCall_" + groupId.replace(/[^a-zA-Z0-9]/g, '');
-            jitsiApi = new JitsiMeetExternalAPI('meet.jit.si', {
-                roomName: safeRoomName, width: '100%', height: '100%', parentNode: container, userInfo: { displayName: currentUserName },
-                configOverwrite: { startAudioOnly: type === 'audio', prejoinPageEnabled: false, disableDeepLinking: true }
-            });
-            jitsiApi.addEventListener('videoConferenceLeft', () => window.endCall());
-            if(activeGroupId !== groupId) window.openGroup(groupId);
-        }
-
-        window.endCall = function() {
-            const overlay = document.getElementById('callOverlay');
-            if (jitsiApi) { jitsiApi.dispose(); jitsiApi = null; }
-            overlay.classList.remove('opacity-100');
-            overlay.classList.add('opacity-0');
-            setTimeout(() => { overlay.classList.add('hidden'); document.getElementById('jitsi-container').innerHTML = ''; }, 500);
-            if (activeGroupId) updateDoc(doc(db, "active_calls", activeGroupId), { status: 'ended' }).catch(()=>{});
-        };
-
-        const logOutLogic = async () => {
-            const btns = [document.getElementById('logoutBtn'), document.getElementById('mobileLogoutBtn')];
-            btns.forEach(b => { if(b) b.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; });
-            await signOut(auth);
-            window.location.href = 'connect-login.html';
-        };
-        document.getElementById('logoutBtn').addEventListener('click', logOutLogic);
-        const mobLog = document.getElementById('mobileLogoutBtn');
-        if(mobLog) mobLog.addEventListener('click', logOutLogic);
+        window.onload = bootstrapApp;
     </script>
 </body>
 </html>
-
-
